@@ -3,7 +3,8 @@ const products = {
 "020001": {
     code: "020001",
     name: "30ML LUBAN PERFUME",
-    stock: 327,
+    stock: 341
+    ,
     price: "150 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -21,7 +22,7 @@ const products = {
 "020005": {
     code: "020005",
     name: "PERFUME TOBACCO OUD ML100",
-    stock: 95,
+    stock: 93,
     price: "250 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -30,7 +31,7 @@ const products = {
 "020006": {
     code: "020006",
     name: "PERFUME AMBER ML 30",
-    stock: 292,
+    stock: 255,
     price: "150 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -39,7 +40,7 @@ const products = {
 "020007": {
     code: "020007",
     name: "PERFUME MUSK ML30",
-    stock: 35,
+    stock: 39,
     price: "150 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -48,7 +49,7 @@ const products = {
 "020009": {
     code: "020009",
     name: "PPERFUME HIMANTAN ML30",
-    stock: 89,
+    stock: 93,
     price: "600 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -57,7 +58,7 @@ const products = {
 "020010": {
     code: "020010",
     name: "TOLERANCE BODY SPRAY 100ml",
-    stock: 662,
+    stock: 466,
     price: "160 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -66,7 +67,7 @@ const products = {
 "020011": {
     code: "020011",
     name: "PERFUME MARS MISSION 100ML",
-    stock: 618,
+    stock: 595,
     price: "420 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -78,7 +79,7 @@ const products = {
     stock: 0,
     price: "2400 AED",
     warehouse: "MAIN BRANCH",
-    status: "AVAILABLE"
+    status: "NOT AVAILABLE"
 },
     
 "020037": {
@@ -93,7 +94,7 @@ const products = {
 "020038": {
     code: "020038",
     name: "PERFUME MYSTIQUE 100 ML",
-    stock: 0,
+    stock: 9,
     price: "200 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -105,7 +106,7 @@ const products = {
     stock: 0,
     price: "200 AED",
     warehouse: "MAIN BRANCH",
-    status: "AVAILABLE"
+    status: "NOT AVAILABLE"
 },
     
 "020042": {
@@ -114,7 +115,7 @@ const products = {
     stock: 0,
     price: "99 AED",
     warehouse: "MAIN BRANCH",
-    status: "AVAILABLE"
+    status: "NOT AVAILABLE"
 },
     
 "020043": {
@@ -123,7 +124,7 @@ const products = {
     stock: 0,
     price: "99 AED",
     warehouse: "MAIN BRANCH",
-    status: "AVAILABLE"
+    status: "NOT AVAILABLE"
 },
     
 "020044": {
@@ -147,7 +148,7 @@ const products = {
 "020047": {
     code: "020047",
     name: "Spray super intense 100ML",
-    stock: 21,
+    stock: 20,
     price: "160 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -165,7 +166,7 @@ const products = {
 "020050": {
     code: "020050",
     name: "SPRAY MYSTIQUE 100ML ",
-    stock: 7,
+    stock: 21,
     price: "160 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -174,7 +175,8 @@ const products = {
 "020052": {
     code: "020052",
     name: "PERFUME MATTAK 30ML ",
-    stock: 659,
+    stock: 654
+    ,
     price: "350 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -192,7 +194,7 @@ const products = {
 "020054": {
     code: "020054",
     name: "SPRAY SENSE 100ML ",
-    stock: 99,
+    stock: 7,
     price: "150 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -201,7 +203,7 @@ const products = {
 "020055": {
     code: "020055",
     name: "NIGHT LUXARY COLLECTION ",
-    stock: 4,
+    stock: 31,
     price: "500 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -210,7 +212,7 @@ const products = {
 "020056": {
     code: "020056",
     name: "ROOM SPRAY HAYA 500ML ",
-    stock: 115,
+    stock: 111,
     price: "180 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -219,7 +221,7 @@ const products = {
 "020057": {
     code: "020057",
     name: "ROOM SPRAY GAYA 500ML",
-    stock: 117,
+    stock: 111,
     price: "180 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -237,7 +239,7 @@ const products = {
 "020059": {
     code: "020059",
     name: "CUTE COLLECTION ",
-    stock: 0,
+    stock: 9,
     price: "350 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -246,7 +248,7 @@ const products = {
 "020060": {
     code: "020060",
     name: "THURSDAY COLLECTION ",
-    stock: 346,
+    stock: 343,
     price: "200 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -273,7 +275,7 @@ const products = {
 "020063": {
     code: "020063",
     name: "PERFUME GUARLAOR 100 ML ",
-    stock: 172,
+    stock: 113,
     price: "399 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -291,7 +293,7 @@ const products = {
 "020065": {
     code: "020065",
     name: "NATIONAL KUWAIT BOX ",
-    stock: 10,
+    stock: 60,
     price: "399 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -309,7 +311,7 @@ const products = {
 "020067": {
     code: "020067",
     name: "SPRAY HAIR MIST 50ML",
-    stock: 173,
+    stock: 104,
     price: "89 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -336,7 +338,7 @@ const products = {
 "240001": {
     code: "240001",
     name: "MATTAR FAKHAR",
-    stock: 100,
+    stock: 85,
     price: "250 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -345,7 +347,7 @@ const products = {
 "240002": {
     code: "240002",
     name: "MATTAR AMBER JARK",
-    stock: 485,
+    stock: 522,
     price: "250 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -354,7 +356,7 @@ const products = {
 "240003": {
     code: "240003",
     name: "STORM PERFUME 200ML ",
-    stock: 68,
+    stock: 74,
     price: "250 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -363,7 +365,7 @@ const products = {
 "240004": {
     code: "240004",
     name: "DARE PERFUME 200ML",
-    stock: 0,
+    stock: 9,
     price: "250 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -372,7 +374,7 @@ const products = {
 "240005": {
     code: "240005",
     name: "Spray Super Musk 100ml",
-    stock: 68,
+    stock: 44,
     price: "122.42 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -381,7 +383,7 @@ const products = {
  "240007": {
     code: "240007",
     name: "HATTA PERFUME 100ml",
-    stock: 131,
+    stock: 148,
     price: "262.50 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -390,7 +392,7 @@ const products = {
  "240008": {
     code: "240008",
     name: "LIWA PERFUME 100ML",
-    stock: 114,
+    stock: 120,
     price: "262.50AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"       
@@ -399,7 +401,7 @@ const products = {
  "240009": {
     code: "240009",
     name: "DAS PERFUME 100ML",
-    stock: 202,
+    stock: 168,
     price: "262.50 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"       
@@ -408,7 +410,16 @@ const products = {
  "240010": {
     code: "240010",
     name: "RABDAN PERFUME 100ML",
-    stock: 246,
+    stock: 275,
+    price: "262.50 AED",
+    warehouse: "MAIN BRANCH",
+    status: "AVAILABLE"          
+},
+
+ "240011": {
+    code: "240011",
+    name: "HINAN OUD 30ML",
+    stock: 5,
     price: "262.50 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"          
@@ -417,7 +428,7 @@ const products = {
  "240012": {
     code: "240012",
     name: "HINAN ROSE 30ML",
-    stock: 79,
+    stock: 88,
     price: "262.50 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"          
@@ -435,7 +446,7 @@ const products = {
  "050029": {
     code: "050029",
     name: "DHOKHUN RAWAA",
-    stock: 189,
+    stock: 219,
     price: "220 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
@@ -453,7 +464,7 @@ const products = {
 "050033": {
     code: "050033",
     name: "DHOKHUN SIGNATURE",
-    stock: 0,
+    stock: 34,
     price: "220 AED",
     warehouse: "MAIN BRANCH",
     status: "AVAILABLE"
