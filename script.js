@@ -1,71 +1,119 @@
+const categoryOrder = ["Perfume","Body Spray","Room Spray","Dukhoon","Mattar","Collections","Gift Boxes"];
+let activeCategory = "All";
+let currentProducts = Object.values(products);
 
-function searchProduct() {
-
-    const code = document.getElementById("search").value.trim();
-    const result = document.getElementById("result");
-
-    if (code === "") {
-        result.innerHTML = "<div class='card'><h2>Please Enter Item Code</h2></div>";
-        return;
-    }
-
-    const product = products[code];
-
-    if (!product) {
-        result.innerHTML = "<div class='card'><h2>Product Not Found</h2></div>";
-        return;
-    }
-
-    result.innerHTML = `
-    <div class="card">
-
-        <img id="productImage"
-             alt="${product.name}"
-             style="width:220px;max-height:250px;object-fit:contain;display:block;margin:15px auto;">
-
-        <h2>${product.name}</h2>
-
-        <div class="row"><b>Item Code :</b> ${product.code}</div>
-
-        <div class="row"><b>Stock :</b> <span class="available">${product.stock} PCS</span></div>
-
-        <div class="row"><b>Price :</b> ${product.price}</div>
-
-        <div class="row"><b>Warehouse :</b> ${product.warehouse}</div>
-
-        <div class="row"><b>Status :</b> ${product.status}</div>
-
-    </div>
-
-    <br>
-
-    <a href="product.html?id=${product.code}">
-        <button style="padding:10px 20px;background:#d4af37;border:none;border-radius:6px;cursor:pointer;">
-            View Product
-        </button>
-    </a>
-    `;
-
-    // Try different image formats
-    const image = document.getElementById("productImage");
-    const formats = ["jpg", "png", "jpeg", "webp"];
-    let index = 0;
-
-    image.onerror = function () {
-        index++;
-
-        if (index < formats.length) {
-            image.src = code + "." + formats[index];
-        } else {
-            image.style.display = "none";
-        }
-    };
-
-    image.src = code + "." + formats[index];
+function getCategory(product) {
+    const name = (product.name || "").toUpperCase();
+    if (name.includes("DHOKHUN") || name.includes("DHOOKHUN") || name.includes("DOKHUN")) return "Dukhoon";
+    if (name.includes("MATTAR") || name.includes("ATTAR")) return "Mattar";
+    if (name.includes("ROOM SPRAY")) return "Room Spray";
+    if (name.includes("BODY SPRAY") || name.includes("HAIR MIST") || name.includes("SPRAY")) return "Body Spray";
+    if (name.includes("COLLECTION")) return "Collections";
+    if (name.includes("BOX")) return "Gift Boxes";
+    return "Perfume";
 }
 
-document.getElementById("search").addEventListener("keypress", function(e) {
-    if (e.key === "Enter") {
-        searchProduct();
+function imageCandidates(code) {
+    return ["jpg","png","jpeg","webp"].map(ext => code + "." + ext);
+}
+
+function setProductImage(img, code) {
+    const sources = imageCandidates(code);
+    let i = 0;
+    img.onerror = function() {
+        i++;
+        if (i < sources.length) img.src = sources[i];
+        else img.style.display = "none";
+    };
+    img.src = sources[0];
+}
+
+function renderCategories() {
+    const holder = document.getElementById("categories");
+    const counts = {};
+    currentProducts.forEach(p => {
+        const c = getCategory(p);
+        counts[c] = (counts[c] || 0) + 1;
+    });
+    const available = categoryOrder.filter(c => counts[c]);
+    holder.innerHTML = `
+      <button class="category-btn ${activeCategory === "All" ? "active" : ""}" data-category="All">
+        <strong>All Products</strong><span>${currentProducts.length} items</span>
+      </button>
+      ${available.map(c => `
+        <button class="category-btn ${activeCategory === c ? "active" : ""}" data-category="${c}">
+          <strong>${c}</strong><span>${counts[c]} items</span>
+        </button>`).join("")}
+    `;
+    holder.querySelectorAll(".category-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            activeCategory = btn.dataset.category;
+            document.getElementById("search").value = "";
+            renderCategories();
+            renderProducts();
+        });
+    });
+}
+
+function productCard(p) {
+    const code = p.code;
+    const stockText = Number(p.stock) > 0 ? `${p.stock} PCS` : "Out of Stock";
+    return `
+      <article class="product-card" data-code="${code}" tabindex="0" role="button" aria-label="View ${p.name}">
+        <img data-product-image="${code}" alt="${p.name}" loading="lazy">
+        <div class="product-info">
+          <h3>${p.name}</h3>
+          <p class="item-code">ITEM CODE: ${code}</p>
+          <div class="product-meta"><span class="product-price">${p.price}</span><span class="stock-label ${Number(p.stock) > 0 ? "" : "out"}">${stockText}</span></div>
+        </div>
+      </article>`;
+}
+
+function renderProducts(list) {
+    const result = document.getElementById("result");
+    const title = document.getElementById("catalogueTitle");
+    const count = document.getElementById("productCount");
+    const shown = list || currentProducts.filter(p => activeCategory === "All" || getCategory(p) === activeCategory);
+    title.textContent = activeCategory === "All" ? "All Products" : activeCategory;
+    count.textContent = shown.length + (shown.length === 1 ? " product" : " products");
+    result.innerHTML = shown.length ? shown.map(productCard).join("") : '<div class="empty-state">No products found.</div>';
+    result.querySelectorAll("img[data-product-image]").forEach(img => setProductImage(img, img.dataset.productImage));
+    result.querySelectorAll(".product-card").forEach(card => {
+        const open = () => window.location.href = "product.html?id=" + encodeURIComponent(card.dataset.code);
+        card.addEventListener("click", open);
+        card.addEventListener("keydown", e => { if (e.key === "Enter") open(); });
+    });
+}
+
+function searchProduct() {
+    const query = document.getElementById("search").value.trim().toLowerCase();
+    if (!query) {
+        activeCategory = "All";
+        renderCategories();
+        renderProducts();
+        return;
+    }
+    const found = currentProducts.filter(p =>
+        String(p.code).toLowerCase().includes(query) ||
+        String(p.name).toLowerCase().includes(query)
+    );
+    activeCategory = "All";
+    renderCategories();
+    document.getElementById("catalogueTitle").textContent = "Search Results";
+    renderProducts(found);
+    document.getElementById("catalogueTitle").textContent = "Search Results";
+}
+
+document.getElementById("search").addEventListener("input", function() {
+    if (!this.value.trim()) {
+        activeCategory = "All";
+        renderCategories();
+        renderProducts();
     }
 });
+document.getElementById("search").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") searchProduct();
+});
+
+renderCategories();
+renderProducts();
