@@ -353,22 +353,22 @@ function translateUiText(value) {
     if (dict[trimmed]) return value.replace(trimmed, dict[trimmed]);
     let translated = trimmed;
     const patterns = currentLanguage === "ar" ? [
-      [/^RACK (\\d+)$/i, "الرف $1"], [/^FLOOR (\\d+)$/i, "الطابق $1"],
-      [/^(\\d+) ITEMS ASSIGNED$/, "$1 أصناف مسجلة"], [/^(\\d+) ITEM ASSIGNED$/, "$1 صنف مسجل"],
-      [/^(\\d+) items in this rack$/, "$1 أصناف في هذا الرف"],
-      [/^(\\d+) items with locations$/, "$1 أصناف لها مواقع"],
-      [/^(\\d+) items$/, "$1 أصناف"], [/^(\\d+) item$/, "$1 صنف"],
-      [/^(\\d+) products$/, "$1 منتجات"], [/^(\\d+) product$/, "$1 منتج"],
+      [/^RACK (\d+)$/i, "الرف $1"], [/^RACK (\d+) STORAGE MAP$/i, "خريطة تخزين الرف $1"], [/^FLOOR (\d+)$/i, "الطابق $1"], [/^FLOOR (\d+) · TOP LEVEL$/i, "الطابق $1 · المستوى العلوي"],
+      [/^(\d+) ITEMS ASSIGNED$/, "$1 أصناف مسجلة"], [/^(\d+) ITEM ASSIGNED$/, "$1 صنف مسجل"],
+      [/^(\d+) items in this rack$/, "$1 أصناف في هذا الرف"],
+      [/^(\d+) items with locations$/, "$1 أصناف لها مواقع"],
+      [/^(\d+) items$/, "$1 أصناف"], [/^(\d+) item$/, "$1 صنف"],
+      [/^(\d+) products$/, "$1 منتجات"], [/^(\d+) product$/, "$1 منتج"],
       [/^ITEM CODE: (.+)$/i, "رمز الصنف: $1"], [/^LOW STOCK · (.+)$/i, "مخزون منخفض · $1"],
       [/^(.+) PCS$/, "$1 قطعة"], [/^4 floors · Left & Right$/, "٤ طوابق · يسار ويمين"],
       [/^10 racks$/, "١٠ رفوف"]
     ] : [
-      [/^الرف (\\d+)$/, "RACK $1"], [/^الطابق (\\d+)$/, "FLOOR $1"],
-      [/^(\\d+) أصناف مسجلة$/, "$1 ITEMS ASSIGNED"], [/^(\\d+) صنف مسجل$/, "$1 ITEM ASSIGNED"],
-      [/^(\\d+) أصناف في هذا الرف$/, "$1 items in this rack"],
-      [/^(\\d+) أصناف لها مواقع$/, "$1 items with locations"],
-      [/^(\\d+) أصناف$/, "$1 items"], [/^(\\d+) صنف$/, "$1 item"],
-      [/^(\\d+) منتجات$/, "$1 products"], [/^(\\d+) منتج$/, "$1 product"],
+      [/^الرف (\d+)$/, "RACK $1"], [/^خريطة تخزين الرف (\d+)$/, "RACK $1 STORAGE MAP"], [/^الطابق (\d+)$/, "FLOOR $1"], [/^الطابق (\d+) · المستوى العلوي$/, "FLOOR $1 · TOP LEVEL"],
+      [/^(\d+) أصناف مسجلة$/, "$1 ITEMS ASSIGNED"], [/^(\d+) صنف مسجل$/, "$1 ITEM ASSIGNED"],
+      [/^(\d+) أصناف في هذا الرف$/, "$1 items in this rack"],
+      [/^(\d+) أصناف لها مواقع$/, "$1 items with locations"],
+      [/^(\d+) أصناف$/, "$1 items"], [/^(\d+) صنف$/, "$1 item"],
+      [/^(\d+) منتجات$/, "$1 products"], [/^(\d+) منتج$/, "$1 product"],
       [/^رمز الصنف: (.+)$/i, "ITEM CODE: $1"], [/^مخزون منخفض · (.+)$/i, "LOW STOCK · $1"],
       [/^(.+) قطعة$/, "$1 PCS"], [/^٤ طوابق · يسار ويمين$/, "4 floors · Left & Right"],
       [/^١٠ رفوف$/, "10 racks"]
