@@ -7,7 +7,7 @@ const products = {
     ,
     price: "150 AED",
     warehouse: "MAIN BRANCH",
-    location: { floor: "", side: "", rack: "" },
+    location: { floor: "4", side: "All", rack: "4" },
     status: "AVAILABLE"
 },
 
