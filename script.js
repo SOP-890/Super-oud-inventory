@@ -4,6 +4,12 @@ let activeCategory = "All";
 let currentProducts = Object.values(products);
 let selectedRack = null;
 const STORAGE_KEY = "superOudWarehouseLocationsV1";
+const STOCK_HISTORY_KEY = "superOudStockHistoryV1";
+const STOCK_OVERRIDES_KEY = "superOudStockOverridesV1";
+function readStockHistory(){try{return JSON.parse(localStorage.getItem(STOCK_HISTORY_KEY)||"[]")}catch(e){return []}}
+function readStockOverrides(){try{return JSON.parse(localStorage.getItem(STOCK_OVERRIDES_KEY)||"{}")}catch(e){return {}}}
+function applySavedStock(){const saved=readStockOverrides();currentProducts.forEach(p=>{if(Object.prototype.hasOwnProperty.call(saved,p.code))p.stock=saved[p.code]})}
+applySavedStock();
 
 function readSavedLocations() {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
@@ -43,6 +49,7 @@ function exportInventoryToExcel() {
             "Storage Location": locationText
         };
     });
+    const historyRows = readStockHistory().map(e=>({"Date & Time":e.date,"Item Code":e.code,"Product Name":e.name,"Previous Stock":e.oldStock,"New Stock":e.newStock,"Change":e.change,"Reason":e.reason}));
     const locationRows = [];
     currentProducts.forEach(product => {
         const locations = getProductLocations(product);
@@ -77,6 +84,9 @@ function exportInventoryToExcel() {
         locationsSheet["!cols"] = [{wch:14},{wch:34},{wch:10},{wch:10},{wch:14},{wch:12},{wch:18}];
         XLSX.utils.book_append_sheet(workbook, inventorySheet, "Inventory");
         XLSX.utils.book_append_sheet(workbook, locationsSheet, "Storage Locations");
+        const historySheet=XLSX.utils.json_to_sheet(historyRows.length?historyRows:[{"Reason":"No stock changes recorded"}]);
+        historySheet["!cols"]=[{wch:22},{wch:14},{wch:34},{wch:16},{wch:14},{wch:12},{wch:32}];
+        XLSX.utils.book_append_sheet(workbook,historySheet,"Stock History");
         XLSX.writeFile(workbook, `Super_Oud_Inventory_${date}.xlsx`);
     } else {
         const headers = Object.keys(rows[0] || {});
@@ -137,11 +147,13 @@ function renderCategories() {
     const lowStockCount = currentProducts.filter(p => Number(p.stock) > 0 && Number(p.stock) <= LOW_STOCK_LIMIT).length;
     const outOfStockCount = currentProducts.filter(p => Number(p.stock) <= 0).length;
     const available = categoryOrder.filter(c => counts[c]);
+    const historyCount = readStockHistory().length;
     const locationCount = currentProducts.filter(p => {
         const list = Array.isArray(p.locations) ? p.locations : (p.location && (p.location.floor || p.location.side || p.location.rack) ? [p.location] : []);
         return list.length > 0;
     }).length;
     holder.innerHTML = `
+      <button class="category-btn history-filter ${activeCategory === "Stock History" ? "active" : ""}" data-category="Stock History"><strong>Stock History</strong><span>${historyCount} stock changes recorded</span></button>
       <button class="category-btn location-filter ${activeCategory === "Storage Location" ? "active" : ""}" data-category="Storage Location">
         <strong>Storage Location</strong><span>${locationCount} items with locations</span>
       </button>
@@ -336,11 +348,35 @@ function renderStorageLocations() {
     });
 }
 
+
+function renderStockHistory(){
+ const result=document.getElementById("result"),title=document.getElementById("catalogueTitle"),count=document.getElementById("productCount");
+ title.textContent="Stock History";const history=readStockHistory();count.textContent=history.length+" changes";
+ const options=currentProducts.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code))).map(p=>`<option value="${p.code}">${p.code} — ${p.name}</option>`).join("");
+ result.innerHTML=`<section class="stock-history-panel"><h3>RECORD STOCK CHANGE</h3><p class="stock-history-note">Enter the new physical stock quantity. Previous quantity, new quantity, date and reason will be saved.</p>
+ <form id="stockChangeForm" class="stock-change-form">
+ <label>Item<select name="code" required><option value="">Select item</option>${options}</select></label>
+ <div class="stock-current-box"><span>Current Stock</span><strong id="currentStockValue">—</strong></div>
+ <label>New Stock Quantity (PCS)<input name="newStock" type="number" min="0" step="1" required placeholder="Enter new quantity"></label>
+ <label>Reason<select name="reason" required><option value="">Select reason</option><option>New Stock Received</option><option>Sales / Stock Out</option><option>Stock Correction</option><option>Return</option><option>Damage / Loss</option><option>Transfer</option><option>Other</option></select></label>
+ <button type="submit" class="save-stock-btn">SAVE STOCK CHANGE</button></form></section>
+ <section class="stock-history-list"><div class="stock-history-list-heading"><h3>STOCK CHANGE RECORDS</h3><span>${history.length} records</span></div>
+ ${history.length?history.slice().reverse().map(e=>`<article class="stock-history-entry"><div class="stock-history-entry-top"><strong>${e.name}</strong><span>${e.code}</span></div><div class="stock-history-values"><span>OLD: <b>${e.oldStock} PCS</b></span><span>NEW: <b>${e.newStock} PCS</b></span><span class="${e.change>=0?"stock-increase":"stock-decrease"}">${e.change>0?"+":""}${e.change} PCS</span></div><div class="stock-history-meta">${e.reason} · ${e.date}</div></article>`).join(""):'<div class="empty-state">No stock changes recorded yet.</div>'}</section>`;
+ const form=document.getElementById("stockChangeForm"),current=document.getElementById("currentStockValue");
+ const update=()=>{const p=currentProducts.find(x=>x.code===form.elements.code.value);current.textContent=p?Number(p.stock)+" PCS":"—"};
+ form.elements.code.addEventListener("change",update);
+ form.addEventListener("submit",event=>{event.preventDefault();const p=currentProducts.find(x=>x.code===form.elements.code.value),qty=Number(form.elements.newStock.value),reason=form.elements.reason.value;if(!p||!Number.isInteger(qty)||qty<0||!reason)return;const old=Number(p.stock)||0;if(qty===old){alert("New stock is the same as current stock. No change was recorded.");return}
+ const rows=readStockHistory();rows.push({date:new Date().toLocaleString(),code:p.code,name:p.name,oldStock:old,newStock:qty,change:qty-old,reason});localStorage.setItem(STOCK_HISTORY_KEY,JSON.stringify(rows));
+ const saved=readStockOverrides();saved[p.code]=qty;localStorage.setItem(STOCK_OVERRIDES_KEY,JSON.stringify(saved));p.stock=qty;renderCategories();renderStockHistory();
+ });applyLanguage();
+}
+
 function renderProducts(list) {
     const result = document.getElementById("result");
     const title = document.getElementById("catalogueTitle");
     const count = document.getElementById("productCount");
     if (activeCategory === "Storage Location" && !list) { renderStorageLocations(); return; }
+    if (activeCategory === "Stock History" && !list) { renderStockHistory(); return; }
     const shown = list || getFilteredProducts();
     title.textContent = activeCategory === "All" ? "All Products" : activeCategory;
     count.textContent = shown.length + (shown.length === 1 ? " product" : " products");
@@ -402,7 +438,7 @@ const UI_TRANSLATIONS = {
 "Select side":"اختر الجهة","Position":"الموقع","e.g. 1 or 2":"مثال: 1 أو 2","SAVE LOCATION":"حفظ الموقع",
 "Saved in this browser on this device only. For shared saving across devices, a secure online database connection is required.":"يتم الحفظ في هذا المتصفح وعلى هذا الجهاز فقط. للمشاركة بين الأجهزة، يلزم ربط قاعدة بيانات آمنة.",
 "Remove from this place":"إزالة من هذا الموقع","No products found.":"لم يتم العثور على منتجات.",
-"Search Results":"نتائج البحث","EXPORT EXCEL":"تصدير إلى Excel","product":"منتج","products":"منتجات","items":"أصناف","item":"صنف",
+"Search Results":"نتائج البحث","EXPORT EXCEL":"تصدير إلى Excel","Stock History":"سجل حركة المخزون","RECORD STOCK CHANGE":"تسجيل تغيير المخزون","Enter the new physical stock quantity. Previous quantity, new quantity, date and reason will be saved.":"أدخل الكمية الفعلية الجديدة. سيتم حفظ الكمية السابقة والجديدة والتاريخ والسبب.","Current Stock":"المخزون الحالي","New Stock Quantity (PCS)":"الكمية الجديدة (قطعة)","Select reason":"اختر السبب","New Stock Received":"استلام مخزون جديد","Sales / Stock Out":"مبيعات / صرف مخزون","Stock Correction":"تصحيح المخزون","Return":"مرتجع","Damage / Loss":"تالف / فقدان","Transfer":"تحويل","Other":"أخرى","SAVE STOCK CHANGE":"حفظ تغيير المخزون","STOCK CHANGE RECORDS":"سجلات تغييرات المخزون","OLD:":"السابق:","NEW:":"الجديد:","No stock changes recorded yet.":"لا توجد تغييرات مخزون مسجلة بعد.","stock changes recorded":"تغييرات مخزون مسجلة","New stock is the same as current stock. No change was recorded.":"الكمية الجديدة هي نفس الكمية الحالية. لم يتم تسجيل أي تغيير.","product":"منتج","products":"منتجات","items":"أصناف","item":"صنف",
 "ITEM CODE:":"رمز الصنف:","LOW STOCK":"مخزون منخفض","Out of Stock":"غير متوفر",
 "Please enter the position number, e.g. 1 or 2.":"يرجى إدخال رقم الموقع، مثال: 1 أو 2.",
 "This floor is already FULL. Remove its full-floor item before adding anything else.":"هذا الطابق ممتلئ بالفعل. أزل الصنف الذي يشغل الطابق بالكامل قبل إضافة أي صنف آخر.",
