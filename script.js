@@ -3,11 +3,26 @@ const LOW_STOCK_LIMIT = 10;
 let activeCategory = "All";
 let currentProducts = Object.values(products);
 let selectedRack = null;
+const STORAGE_KEY = "superOudWarehouseLocationsV1";
 
+function readSavedLocations() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+    catch (error) { return {}; }
+}
+function writeSavedLocations(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
 function getProductLocations(product) {
+    const saved = readSavedLocations();
+    if (Object.prototype.hasOwnProperty.call(saved, product.code)) return saved[product.code];
     if (Array.isArray(product.locations)) return product.locations;
     if (product.location && (product.location.floor || product.location.side || product.location.rack)) return [product.location];
     return [];
+}
+function setProductLocations(code, locations) {
+    const saved = readSavedLocations();
+    saved[code] = locations;
+    writeSavedLocations(saved);
 }
 
 function getCategory(product) {
@@ -116,11 +131,8 @@ function renderStorageLocations() {
         rack,
         items: currentProducts.filter(p => getProductLocations(p).some(loc => String(loc.rack || "").trim() === rack))
     }));
-
-    title.textContent = selectedRack ? "Rack " + selectedRack + " Storage" : "Select a Rack";
-    count.textContent = selectedRack
-        ? (rackItems.find(x => x.rack === selectedRack)?.items.length || 0) + " items in this rack"
-        : "10 racks";
+    title.textContent = selectedRack ? "Rack " + selectedRack + " Storage Map" : "Warehouse Rack Map";
+    count.textContent = selectedRack ? "4 floors · Left & Right" : "10 racks";
 
     const rackPanel = `
       <div class="rack-selector">
@@ -128,39 +140,94 @@ function renderStorageLocations() {
         <div class="rack-grid">
           ${rackItems.map(({rack, items}) => `
             <button type="button" class="rack-button ${selectedRack === rack ? "active" : ""}" data-rack="${rack}">
-              <strong>RACK ${rack}</strong><span>${items.length} ${items.length === 1 ? "ITEM" : "ITEMS"}</span>
+              <strong>RACK ${rack}</strong><span>${items.length} ${items.length === 1 ? "ITEM" : "ITEMS"} ASSIGNED</span>
             </button>`).join("")}
         </div>
       </div>`;
 
     if (!selectedRack) {
-        result.innerHTML = rackPanel + '<div class="rack-hint">Choose a rack to see which products are stored there.</div>';
+        result.innerHTML = rackPanel + '<div class="rack-hint">Choose a rack to see its 4 floors, Left and Right sides, occupied positions and available spaces.</div>';
     } else {
-        const items = rackItems.find(x => x.rack === selectedRack).items;
-        const itemCards = items.length ? items.map(product => {
-            const allLocations = getProductLocations(product);
-            const matching = allLocations.filter(loc => String(loc.rack || "").trim() === selectedRack);
+        const productOptions = currentProducts.map(p => `<option value="${p.code}">${p.code} — ${p.name}</option>`).join("");
+        const floors = [4,3,2,1];
+        const sideHtml = (floor, side) => {
+            const entries = [];
+            currentProducts.forEach(product => {
+                getProductLocations(product).forEach((loc, idx) => {
+                    if (String(loc.rack || "").trim() !== selectedRack || String(loc.floor || "").trim() !== String(floor)) return;
+                    const rawSide = String(loc.side || "").toLowerCase();
+                    const isFull = rawSide.includes("full") || rawSide === "all";
+                    const matches = isFull || rawSide.includes(side.toLowerCase());
+                    if (matches) entries.push({product, loc, idx, isFull});
+                });
+            });
+            const unique = entries.filter((entry, i, arr) => arr.findIndex(x => x.product.code === entry.product.code && x.idx === entry.idx) === i);
             return `
-              <article class="location-card">
-                <div class="location-card-head">
-                  <div><h3>${product.name}</h3><p class="item-code">ITEM CODE: ${product.code}</p></div>
-                  <span class="location-count">${matching.length} IN RACK ${selectedRack}</span>
-                </div>
-                <div class="location-list">
-                  ${allLocations.map((loc, i) => `
-                    <div class="location-row ${String(loc.rack || "").trim() === selectedRack ? "current-rack-location" : "other-rack-location"}">
-                      <span class="location-index">${i + 1}</span>
-                      <span><small>FLOOR</small><strong>${loc.floor || "—"}</strong></span>
-                      <span><small>SIDE</small><strong>${loc.side || "—"}</strong></span>
-                      <span><small>RACK</small><strong>${loc.rack || "—"}</strong></span>
-                    </div>`).join("")}
-                </div>
-                ${allLocations.some(loc => String(loc.rack || "").trim() !== selectedRack) ? '<p class="other-location-note">This item is also stored in the other location(s) shown above.</p>' : ""}
-              </article>`;
-        }).join("") : '<div class="empty-state">No items assigned to Rack ' + selectedRack + ' yet.</div>';
-        result.innerHTML = rackPanel + itemCards;
+              <div class="rack-side ${unique.length ? "occupied" : "empty"}">
+                <div class="rack-side-heading"><strong>${side.toUpperCase()}</strong><span>${unique.length ? "OCCUPIED" : "EMPTY"}</span></div>
+                ${unique.length ? unique.map(entry => `
+                  <div class="rack-slot-item">
+                    <strong>${entry.product.name}</strong>
+                    <small>${entry.product.code} · ${entry.isFull ? "FULL FLOOR" : (entry.loc.position ? side + " " + entry.loc.position : side + " · POSITION NOT SET")}</small>
+                    <button type="button" class="remove-location-btn" data-code="${entry.product.code}" data-index="${entry.idx}">Remove from this place</button>
+                  </div>`).join("") : '<p class="empty-place">No item recorded here</p>'}
+                <div class="space-status">${unique.length ? "Use another numbered position if space is available" : "No assigned item — available to assign"}</div>
+              </div>`;
+        };
+        const mapHtml = `
+          <div class="warehouse-map">
+            ${floors.map(floor => `
+              <section class="warehouse-floor">
+                <h3>FLOOR ${floor}${floor === 4 ? ' <small>· TOP LEVEL</small>' : ''}</h3>
+                <div class="rack-sides">${sideHtml(floor,"Left")}${sideHtml(floor,"Right")}</div>
+              </section>`).join("")}
+          </div>`;
+        const addForm = `
+          <form id="addLocationForm" class="add-location-form">
+            <h3>ADD ITEM TO RACK ${selectedRack}</h3>
+            <label>Item<select name="code" required><option value="">Select item</option>${productOptions}</select></label>
+            <div class="location-form-grid">
+              <label>Floor<select name="floor" required><option value="">Select floor</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+              <label>Side<select name="side" required><option value="">Select side</option><option value="Left">Left</option><option value="Right">Right</option></select></label>
+              <label>Position<input name="position" type="number" min="1" step="1" placeholder="e.g. 1 or 2" required></label>
+            </div>
+            <button type="submit" class="save-location-btn">SAVE LOCATION</button>
+            <p class="storage-save-note">Saved in this browser on this device only. For shared saving across devices, a secure online database connection is required.</p>
+          </form>`;
+        result.innerHTML = rackPanel + mapHtml + addForm;
+        const form = document.getElementById("addLocationForm");
+        form.addEventListener("submit", event => {
+            event.preventDefault();
+            const code = form.elements.code.value;
+            const floor = form.elements.floor.value;
+            const side = form.elements.side.value;
+            const position = form.elements.position.value;
+            const product = currentProducts.find(p => p.code === code);
+            if (!product) return;
+            const locations = getProductLocations(product).slice();
+            const duplicate = locations.some(loc => String(loc.rack) === selectedRack && String(loc.floor) === floor && String(loc.side).toLowerCase() === side.toLowerCase() && String(loc.position || "") === position);
+            if (duplicate) { alert("This exact position is already assigned to this item."); return; }
+            const occupied = currentProducts.some(p => getProductLocations(p).some(loc =>
+                String(loc.rack) === selectedRack && String(loc.floor) === floor &&
+                (String(loc.side).toLowerCase().includes(side.toLowerCase()) || String(loc.side).toLowerCase() === "all" || String(loc.side).toLowerCase().includes("full")) &&
+                String(loc.position || "") === position
+            ));
+            if (occupied) { alert("This position is already assigned. Choose another position."); return; }
+            locations.push({floor, side, position, rack: selectedRack});
+            setProductLocations(code, locations);
+            renderStorageLocations();
+        });
+        result.querySelectorAll(".remove-location-btn").forEach(button => {
+            button.addEventListener("click", () => {
+                const product = currentProducts.find(p => p.code === button.dataset.code);
+                if (!product || !confirm("Remove this item's location?")) return;
+                const locations = getProductLocations(product).slice();
+                locations.splice(Number(button.dataset.index), 1);
+                setProductLocations(product.code, locations);
+                renderStorageLocations();
+            });
+        });
     }
-
     result.querySelectorAll(".rack-button").forEach(button => {
         button.addEventListener("click", () => {
             selectedRack = button.dataset.rack;
