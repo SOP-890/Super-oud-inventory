@@ -61,3 +61,18 @@ body{min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 50
 @media(max-width:620px){.hero{padding:25px 5px 30px}.brand-mark img{width:92px;height:92px}.search-box{gap:5px}.search-box input{font-size:14px;padding:12px 9px}.search-box button{padding:12px 15px}.category-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.category-btn{padding:14px 12px;min-height:70px}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-card img{height:145px}.product-info{padding:11px}.product-info h3{font-size:12px}.section-heading h2{font-size:21px}.site-footer{font-size:9px}}
 @media(max-width:360px){.product-grid{grid-template-columns:1fr}.category-list{grid-template-columns:1fr}}
 @media print{body{background:white;color:black}.print-btn{display:none}.card{border:0;color:black}.row{color:black}.qr-box{border:0}}
+
+
+/* Storage Location category */
+.category-btn.location-filter{border-color:rgba(215,179,75,.65);background:linear-gradient(145deg,rgba(53,43,22,.95),rgba(19,19,18,.95))}
+.category-btn.location-filter strong{color:var(--gold2)}
+.location-card{grid-column:1/-1;border:1px solid var(--line);border-radius:13px;background:linear-gradient(160deg,#1b1a16,#111);padding:16px}
+.location-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:13px}
+.location-card-head h3{font-size:15px;color:#f3e9d2;line-height:1.4}
+.location-count{font-size:10px;letter-spacing:1px;color:var(--gold2);border:1px solid var(--line);border-radius:20px;padding:6px 9px;white-space:nowrap}
+.location-list{display:grid;gap:8px}
+.location-row{display:grid;grid-template-columns:28px repeat(3,minmax(0,1fr));gap:10px;align-items:center;padding:11px;border:1px solid rgba(215,179,75,.16);border-radius:9px;background:rgba(0,0,0,.18)}
+.location-index{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:rgba(215,179,75,.14);color:var(--gold2);font-size:11px}
+.location-row small{display:block;color:var(--muted);font-size:9px;letter-spacing:1px;margin-bottom:4px}
+.location-row strong{display:block;color:var(--text);font-size:13px;overflow-wrap:anywhere}
+@media(max-width:620px){.location-card{padding:12px}.location-row{gap:6px;padding:9px}.location-row strong{font-size:12px}.location-card-head h3{font-size:13px}}
