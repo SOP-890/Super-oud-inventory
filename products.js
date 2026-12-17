@@ -7,6 +7,7 @@ const products = {
     ,
     price: "150 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
 
@@ -16,6 +17,7 @@ const products = {
     stock: 28,
     price: "250 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
 
@@ -25,6 +27,7 @@ const products = {
     stock: 93,
     price: "250 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
 
@@ -34,6 +37,7 @@ const products = {
     stock: 255,
     price: "150 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
 
@@ -43,6 +47,7 @@ const products = {
     stock: 39,
     price: "150 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -52,6 +57,7 @@ const products = {
     stock: 93,
     price: "600 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -61,6 +67,7 @@ const products = {
     stock: 466,
     price: "160 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -70,6 +77,7 @@ const products = {
     stock: 595,
     price: "420 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -79,6 +87,7 @@ const products = {
     stock: 0,
     price: "2400 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "NOT AVAILABLE"
 },
     
@@ -88,6 +97,7 @@ const products = {
     stock: 1,
     price: "200 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -97,6 +107,7 @@ const products = {
     stock: 9,
     price: "200 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -106,6 +117,7 @@ const products = {
     stock: 0,
     price: "200 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "NOT AVAILABLE"
 },
     
@@ -115,6 +127,7 @@ const products = {
     stock: 0,
     price: "99 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "NOT AVAILABLE"
 },
     
@@ -124,6 +137,7 @@ const products = {
     stock: 0,
     price: "99 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "NOT AVAILABLE"
 },
     
@@ -133,6 +147,7 @@ const products = {
     stock: 0,
     price: "99 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -142,6 +157,7 @@ const products = {
     stock: 1,
     price: "160 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -151,6 +167,7 @@ const products = {
     stock: 20,
     price: "160 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -160,6 +177,7 @@ const products = {
     stock: 0,
     price: "160 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -169,6 +187,7 @@ const products = {
     stock: 21,
     price: "160 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -179,6 +198,7 @@ const products = {
     ,
     price: "350 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -188,6 +208,7 @@ const products = {
     stock: 0,
     price: "350 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -197,6 +218,7 @@ const products = {
     stock: 7,
     price: "150 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -206,6 +228,7 @@ const products = {
     stock: 31,
     price: "500 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -215,6 +238,7 @@ const products = {
     stock: 111,
     price: "180 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -224,6 +248,7 @@ const products = {
     stock: 111,
     price: "180 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -233,6 +258,7 @@ const products = {
     stock: 119,
     price: "180 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -242,6 +268,7 @@ const products = {
     stock: 9,
     price: "350 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -251,6 +278,7 @@ const products = {
     stock: 343,
     price: "200 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -260,6 +288,7 @@ const products = {
     stock: 15,
     price: "125 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -269,6 +298,7 @@ const products = {
     stock: 0,
     price: "350 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -278,6 +308,7 @@ const products = {
     stock: 113,
     price: "399 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -287,6 +318,7 @@ const products = {
     stock: 0,
     price: "350 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -296,6 +328,7 @@ const products = {
     stock: 60,
     price: "399 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -305,6 +338,7 @@ const products = {
     stock: 0,
     price: "120 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -314,6 +348,7 @@ const products = {
     stock: 104,
     price: "89 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -323,6 +358,7 @@ const products = {
     stock: 0,
     price: "125 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -332,6 +368,7 @@ const products = {
     stock: 0,
     price: "105 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -341,6 +378,7 @@ const products = {
     stock: 85,
     price: "250 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -350,6 +388,7 @@ const products = {
     stock: 522,
     price: "250 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -359,6 +398,7 @@ const products = {
     stock: 74,
     price: "250 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -368,6 +408,7 @@ const products = {
     stock: 9,
     price: "250 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -377,6 +418,7 @@ const products = {
     stock: 44,
     price: "122.42 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -386,6 +428,7 @@ const products = {
     stock: 148,
     price: "262.50 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -395,6 +438,7 @@ const products = {
     stock: 120,
     price: "262.50AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"       
 },
     
@@ -404,6 +448,7 @@ const products = {
     stock: 168,
     price: "262.50 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"       
 },
 
@@ -413,6 +458,7 @@ const products = {
     stock: 275,
     price: "262.50 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"          
 },
 
@@ -422,6 +468,7 @@ const products = {
     stock: 5,
     price: "262.50 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"          
 },
     
@@ -431,6 +478,7 @@ const products = {
     stock: 88,
     price: "262.50 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"          
 },
     
@@ -440,6 +488,7 @@ const products = {
     stock: 0,
     price: "220 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -449,6 +498,7 @@ const products = {
     stock: 219,
     price: "220 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -458,6 +508,7 @@ const products = {
     stock: 189,
     price: "220 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 },
     
@@ -467,6 +518,7 @@ const products = {
     stock: 34,
     price: "220 AED",
     warehouse: "MAIN BRANCH",
+    location: { floor: "", side: "", rack: "" },
     status: "AVAILABLE"
 }
 
