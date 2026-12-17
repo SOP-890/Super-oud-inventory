@@ -92,3 +92,33 @@ body{min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 50
 .other-rack-location{border-color:rgba(169,217,142,.3)}
 .other-location-note{font-size:11px;color:var(--gold2);margin-top:10px}
 @media(max-width:620px){.rack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rack-button{padding:13px 10px}}
+
+
+/* Warehouse rack map and location assignment */
+.warehouse-map{grid-column:1/-1;display:grid;gap:12px}
+.warehouse-floor{border:1px solid var(--line);border-radius:12px;background:linear-gradient(160deg,#1b1a16,#111);padding:13px}
+.warehouse-floor h3{font-size:13px;color:var(--gold2);letter-spacing:1px;margin-bottom:10px}
+.warehouse-floor h3 small{font-size:9px;color:var(--muted);font-weight:400}
+.rack-sides{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rack-side{border:1px solid rgba(215,179,75,.22);border-radius:9px;padding:11px;min-width:0}
+.rack-side.empty{background:rgba(90,150,90,.08);border-color:rgba(120,190,120,.4)}
+.rack-side.occupied{background:rgba(215,179,75,.06)}
+.rack-side-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:9px}
+.rack-side-heading strong{font-size:12px;color:var(--text)}
+.rack-side-heading span{font-size:9px;letter-spacing:1px;color:var(--muted)}
+.rack-side.empty .rack-side-heading span{color:#9fd39b}
+.empty-place,.space-status{font-size:11px;color:var(--muted);line-height:1.5}
+.space-status{margin-top:9px;font-size:10px}
+.rack-slot-item{padding:8px;margin-top:7px;border-radius:7px;background:rgba(0,0,0,.24);border:1px solid rgba(215,179,75,.14)}
+.rack-slot-item strong,.rack-slot-item small{display:block;overflow-wrap:anywhere}
+.rack-slot-item strong{font-size:12px;color:var(--gold2)}
+.rack-slot-item small{font-size:10px;color:var(--muted);margin-top:4px}
+.remove-location-btn{margin-top:7px;border:0;background:transparent;color:#e59a87;font-size:10px;text-decoration:underline;cursor:pointer}
+.add-location-form{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:15px;background:linear-gradient(160deg,#1b1a16,#111)}
+.add-location-form h3{font-size:13px;color:var(--gold2);margin-bottom:12px}
+.add-location-form label{display:block;color:var(--muted);font-size:11px;letter-spacing:.5px}
+.add-location-form select,.add-location-form input{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid var(--line);border-radius:8px;background:#10100e;color:var(--text);font-size:13px;min-width:0}
+.location-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.save-location-btn{margin-top:13px;padding:12px 18px;border:0;border-radius:8px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#17130a;font-weight:700;cursor:pointer}
+.storage-save-note{font-size:10px;color:var(--muted);line-height:1.5;margin-top:9px}
+@media(max-width:620px){.rack-sides{grid-template-columns:1fr 1fr;gap:7px}.rack-side{padding:8px}.location-form-grid{grid-template-columns:1fr}.warehouse-floor{padding:10px}}
