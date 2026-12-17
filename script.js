@@ -168,7 +168,7 @@ function renderStorageLocations() {
                 ${unique.length ? unique.map(entry => `
                   <div class="rack-slot-item">
                     <strong>${entry.product.name}</strong>
-                    <small>${entry.product.code} · ${entry.isFull ? "FULL FLOOR" : (entry.loc.position ? side + " " + entry.loc.position : side + " · POSITION NOT SET")}</small>
+                    <small>${entry.product.code} · ${entry.isFull ? "FULL FLOOR — NO SPACE" : (entry.loc.position ? side + " " + entry.loc.position : side + " · POSITION NOT SET")}</small>
                     <button type="button" class="remove-location-btn" data-code="${entry.product.code}" data-index="${entry.idx}">Remove from this place</button>
                   </div>`).join("") : '<p class="empty-place">No item recorded here</p>'}
                 <div class="space-status">${unique.length ? "Use another numbered position if space is available" : "No assigned item — available to assign"}</div>
@@ -205,6 +205,8 @@ function renderStorageLocations() {
             const product = currentProducts.find(p => p.code === code);
             if (!product) return;
             const locations = getProductLocations(product).slice();
+            const floorIsFull = currentProducts.some(p => getProductLocations(p).some(loc => String(loc.rack) === selectedRack && String(loc.floor) === floor && ["full", "all"].includes(String(loc.side || "").toLowerCase())));
+            if (floorIsFull) { alert("This floor is marked FULL. Choose another floor."); return; }
             const duplicate = locations.some(loc => String(loc.rack) === selectedRack && String(loc.floor) === floor && String(loc.side).toLowerCase() === side.toLowerCase() && String(loc.position || "") === position);
             if (duplicate) { alert("This exact position is already assigned to this item."); return; }
             const occupied = currentProducts.some(p => getProductLocations(p).some(loc =>
