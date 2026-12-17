@@ -25,6 +25,73 @@ function setProductLocations(code, locations) {
     writeSavedLocations(saved);
 }
 
+
+function exportInventoryToExcel() {
+    const rows = currentProducts.map(product => {
+        const locations = getProductLocations(product);
+        const locationText = locations.length
+            ? locations.map(loc => `Rack ${loc.rack || "-"} / Floor ${loc.floor || "-"} / ${loc.side || "-"}${loc.position ? " " + loc.position : ""}`).join(" | ")
+            : "Not Assigned";
+        return {
+            "Item Code": product.code || "",
+            "Product Name": product.name || "",
+            "Stock (PCS)": Number(product.stock) || 0,
+            "Price": product.price || "",
+            "Warehouse": product.warehouse || "",
+            "Status": product.status || "",
+            "Category": getCategory(product),
+            "Storage Location": locationText
+        };
+    });
+    const locationRows = [];
+    currentProducts.forEach(product => {
+        const locations = getProductLocations(product);
+        if (!locations.length) {
+            locationRows.push({
+                "Item Code": product.code || "",
+                "Product Name": product.name || "",
+                "Rack": "",
+                "Floor": "",
+                "Side": "",
+                "Position": "",
+                "Location Status": "Not Assigned"
+            });
+        } else {
+            locations.forEach(loc => locationRows.push({
+                "Item Code": product.code || "",
+                "Product Name": product.name || "",
+                "Rack": loc.rack || "",
+                "Floor": loc.floor || "",
+                "Side": loc.side || "",
+                "Position": loc.position || "",
+                "Location Status": ["full","all"].includes(String(loc.side || "").toLowerCase()) ? "Full Floor" : "Assigned"
+            }));
+        }
+    });
+    const date = new Date().toISOString().slice(0,10);
+    if (window.XLSX) {
+        const workbook = XLSX.utils.book_new();
+        const inventorySheet = XLSX.utils.json_to_sheet(rows);
+        inventorySheet["!cols"] = [{wch:14},{wch:34},{wch:14},{wch:14},{wch:20},{wch:16},{wch:18},{wch:48}];
+        const locationsSheet = XLSX.utils.json_to_sheet(locationRows);
+        locationsSheet["!cols"] = [{wch:14},{wch:34},{wch:10},{wch:10},{wch:14},{wch:12},{wch:18}];
+        XLSX.utils.book_append_sheet(workbook, inventorySheet, "Inventory");
+        XLSX.utils.book_append_sheet(workbook, locationsSheet, "Storage Locations");
+        XLSX.writeFile(workbook, `Super_Oud_Inventory_${date}.xlsx`);
+    } else {
+        const headers = Object.keys(rows[0] || {});
+        const csvCell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+        const csv = "\uFEFF" + [headers.map(csvCell).join(","), ...rows.map(row => headers.map(key => csvCell(row[key])).join(","))].join("\r\n");
+        const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `Super_Oud_Inventory_${date}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+    }
+}
+
 function getCategory(product) {
     const name = (product.name || "").toUpperCase();
     if (name.includes("DHOKHUN") || name.includes("DHOOKHUN") || name.includes("DOKHUN")) return "Dukhoon";
@@ -335,7 +402,7 @@ const UI_TRANSLATIONS = {
 "Select side":"اختر الجهة","Position":"الموقع","e.g. 1 or 2":"مثال: 1 أو 2","SAVE LOCATION":"حفظ الموقع",
 "Saved in this browser on this device only. For shared saving across devices, a secure online database connection is required.":"يتم الحفظ في هذا المتصفح وعلى هذا الجهاز فقط. للمشاركة بين الأجهزة، يلزم ربط قاعدة بيانات آمنة.",
 "Remove from this place":"إزالة من هذا الموقع","No products found.":"لم يتم العثور على منتجات.",
-"Search Results":"نتائج البحث","product":"منتج","products":"منتجات","items":"أصناف","item":"صنف",
+"Search Results":"نتائج البحث","EXPORT EXCEL":"تصدير إلى Excel","product":"منتج","products":"منتجات","items":"أصناف","item":"صنف",
 "ITEM CODE:":"رمز الصنف:","LOW STOCK":"مخزون منخفض","Out of Stock":"غير متوفر",
 "Please enter the position number, e.g. 1 or 2.":"يرجى إدخال رقم الموقع، مثال: 1 أو 2.",
 "This floor is already FULL. Remove its full-floor item before adding anything else.":"هذا الطابق ممتلئ بالفعل. أزل الصنف الذي يشغل الطابق بالكامل قبل إضافة أي صنف آخر.",
@@ -395,6 +462,10 @@ function applyLanguage() {
 }
 document.getElementById("langEnglish").addEventListener("click", () => { currentLanguage="en"; localStorage.setItem("superOudLanguage","en"); renderCategories(); renderProducts(); applyLanguage(); });
 document.getElementById("langArabic").addEventListener("click", () => { currentLanguage="ar"; localStorage.setItem("superOudLanguage","ar"); renderCategories(); renderProducts(); applyLanguage(); });
+
+
+const exportButton = document.getElementById("exportExcelButton");
+if (exportButton) exportButton.addEventListener("click", exportInventoryToExcel);
 
 renderCategories();
 renderProducts();
