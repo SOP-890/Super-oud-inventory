@@ -191,7 +191,7 @@ function renderStorageLocations() {
             ${floors.map(floor => `
               <section class="warehouse-floor">
                 <h3>FLOOR ${floor}${floor === 4 ? ' <small>· TOP LEVEL</small>' : ''}</h3>
-                ${fullFloorHtml(floor)}<div class="rack-sides">${sideHtml(floor,"Left")}${sideHtml(floor,"Right")}</div>
+                ${fullFloorEntries(floor).length ? fullFloorHtml(floor) : `<div class="rack-sides">${sideHtml(floor,"Left")}${sideHtml(floor,"Right")}</div>`}
               </section>`).join("")}
           </div>`;
         const addForm = `
