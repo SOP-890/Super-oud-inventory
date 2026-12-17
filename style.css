@@ -76,3 +76,19 @@ body{min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 50
 .location-row small{display:block;color:var(--muted);font-size:9px;letter-spacing:1px;margin-bottom:4px}
 .location-row strong{display:block;color:var(--text);font-size:13px;overflow-wrap:anywhere}
 @media(max-width:620px){.location-card{padding:12px}.location-row{gap:6px;padding:9px}.location-row strong{font-size:12px}.location-card-head h3{font-size:13px}}
+
+
+/* Rack-based storage browser */
+.rack-selector{grid-column:1/-1;border:1px solid var(--line);border-radius:13px;padding:16px;background:linear-gradient(160deg,#1b1a16,#111);margin-bottom:2px}
+.rack-selector-title{font-size:11px;letter-spacing:2px;font-weight:700;color:var(--gold);margin-bottom:12px}
+.rack-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.rack-button{padding:15px 10px;border:1px solid var(--line);border-radius:10px;background:#12110e;color:var(--text);text-align:left;cursor:pointer;transition:.2s}
+.rack-button:hover,.rack-button.active{border-color:var(--gold);background:linear-gradient(145deg,rgba(75,59,25,.8),rgba(25,23,18,.98));transform:translateY(-2px)}
+.rack-button strong,.rack-button span{display:block}
+.rack-button strong{font-size:14px;color:var(--gold2);margin-bottom:6px}
+.rack-button span{font-size:11px;color:var(--muted)}
+.rack-hint{grid-column:1/-1;text-align:center;padding:22px;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.current-rack-location{border-color:rgba(215,179,75,.55);background:rgba(215,179,75,.07)}
+.other-rack-location{border-color:rgba(169,217,142,.3)}
+.other-location-note{font-size:11px;color:var(--gold2);margin-top:10px}
+@media(max-width:620px){.rack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rack-button{padding:13px 10px}}
