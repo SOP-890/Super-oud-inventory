@@ -200,7 +200,7 @@ function renderStorageLocations() {
             <label>Item<select name="code" required><option value="">Select item</option>${productOptions}</select></label>
             <div class="location-form-grid">
               <label>Floor<select name="floor" required><option value="">Select floor</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
-              <label>Storage Type<select name="storageType" required><option value="Full">Full Floor (one item fills whole floor)</option><option value="Side">One Side only</option></select></label>
+              <label>Storage Type<select name="storageType" required><option value="Side" selected>One Side only</option><option value="Full">Full Floor (one item fills whole floor)</option></select></label>
               <label class="side-field">Side<select name="side"><option value="Left">Left</option><option value="Right">Right</option></select></label>
               <label class="position-field">Position<input name="position" type="number" min="1" step="1" placeholder="e.g. 1 or 2"></label>
             </div>
