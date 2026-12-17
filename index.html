@@ -6,7 +6,7 @@
 <title>Super Oud Inventory</title>
 <meta name="description" content="Browse and search Super Oud products, view stock and prices, and scan product QR codes.">
 <meta name="robots" content="index, follow">
-<link rel="stylesheet" href="style.css?v=20261217-14">
+<link rel="stylesheet" href="style.css?v=20261217-15">
 </head>
 <body>
 <div class="page-shell">
@@ -23,6 +23,15 @@
     <p class="hero-note">Live product catalogue</p>
   </header>
   <main>
+    <section class="inventory-dashboard" aria-label="Inventory Dashboard">
+  <div class="dashboard-heading"><div><p class="eyebrow">OVERVIEW</p><h2>Inventory Dashboard</h2></div><span class="dashboard-updated" id="dashboardUpdated">LIVE SUMMARY</span></div>
+  <div class="dashboard-grid">
+    <button type="button" class="dashboard-card dashboard-total" data-dashboard-filter="All"><span class="dashboard-label">TOTAL PRODUCTS</span><strong id="dashTotalProducts">0</strong><small>Products</small></button>
+    <div class="dashboard-card dashboard-stock"><span class="dashboard-label">TOTAL STOCK</span><strong id="dashTotalStock">0</strong><small>PCS</small></div>
+    <button type="button" class="dashboard-card dashboard-low" data-dashboard-filter="Low Stock"><span class="dashboard-label">LOW STOCK</span><strong id="dashLowStock">0</strong><small>1–10 PCS</small></button>
+    <button type="button" class="dashboard-card dashboard-out" data-dashboard-filter="Out of Stock"><span class="dashboard-label">OUT OF STOCK</span><strong id="dashOutStock">0</strong><small>Products</small></button>
+  </div>
+</section>
     <section class="catalogue-section">
       <div class="section-heading">
         <div><p class="eyebrow">EXPLORE</p><h2>Product Categories</h2></div>
@@ -41,7 +50,7 @@
   <footer class="site-footer"><span>SUPER OUD PERFUMES</span><span>Luxury in every detail</span></footer>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="products.js?v=20261217-14"></script>
-<script src="script.js?v=20261217-14"></script>
+<script src="products.js?v=20261217-15"></script>
+<script src="script.js?v=20261217-15"></script>
 </body>
 </html>
