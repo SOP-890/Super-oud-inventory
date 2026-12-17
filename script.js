@@ -104,6 +104,7 @@ function renderCategories() {
             renderProducts();
         });
     });
+    applyLanguage();
 }
 
 function productCard(p) {
@@ -259,6 +260,7 @@ function renderStorageLocations() {
             });
         });
     }
+    applyLanguage();
     result.querySelectorAll(".rack-button").forEach(button => {
         button.addEventListener("click", () => {
             selectedRack = button.dataset.rack;
@@ -277,6 +279,7 @@ function renderProducts(list) {
     count.textContent = shown.length + (shown.length === 1 ? " product" : " products");
     result.innerHTML = shown.length ? shown.map(productCard).join("") : '<div class="empty-state">No products found.</div>';
     result.querySelectorAll("img[data-product-image]").forEach(img => setProductImage(img, img.dataset.productImage));
+    applyLanguage();
     result.querySelectorAll(".product-card").forEach(card => {
         const open = () => window.location.href = "product.html?id=" + encodeURIComponent(card.dataset.code);
         card.addEventListener("click", open);
@@ -313,5 +316,86 @@ document.getElementById("search").addEventListener("keypress", function(e) {
     if (e.key === "Enter") searchProduct();
 });
 
+
+/* English / Arabic language switch */
+const UI_TRANSLATIONS = {
+"INVENTORY":"المخزون","SUPER OUD PERFUMES":"عطور سوبر عود","Discover our collection · Search by name or item code · Scan to view":"اكتشف مجموعتنا · ابحث باسم المنتج أو رقمه · امسح الرمز للعرض",
+"Search product name or item code...":"ابحث باسم المنتج أو رقم الصنف...","Search":"بحث","Live product catalogue":"كتالوج المنتجات المباشر",
+"EXPLORE":"استكشف","Product Categories":"فئات المنتجات","THE COLLECTION":"المجموعة","All Products":"كل المنتجات",
+"Storage Location":"موقع التخزين","In Stock":"متوفر في المخزون","Low Stock":"مخزون منخفض","Out of Stock":"غير متوفر",
+"Perfume":"عطر","Body Spray":"بخاخ للجسم","Room Spray":"معطر الغرف","Dukhoon":"دخون","Mattar":"مطر","Collections":"المجموعات","Gift Boxes":"علب الهدايا",
+"SELECT RACK":"اختر الرف","Warehouse Rack Map":"خريطة رفوف المستودع","Select a Rack":"اختر رفاً",
+"Choose a rack to see its 4 floors, Left and Right sides, occupied positions and available spaces.":"اختر رفاً لعرض الطوابق الأربعة والجهتين اليمنى واليسرى والأماكن المشغولة والفارغة.",
+"Left":"يسار","Right":"يمين","FLOOR":"الطابق","SIDE":"الجهة","POSITION":"الموقع","RACK":"الرف",
+"EMPTY":"فارغ","OCCUPIED":"مشغول","No item recorded here":"لا يوجد صنف مسجل هنا","No assigned item — available to assign":"لا يوجد صنف — المكان متاح",
+"Another numbered position may be used if there is physical space":"يمكن استخدام موقع برقم آخر إذا توفرت مساحة فعلية",
+"FULL FLOOR — ENTIRE FLOOR OCCUPIED":"الطابق ممتلئ بالكامل","FULL FLOOR":"الطابق ممتلئ",
+"ADD ITEM TO RACK":"إضافة صنف إلى الرف","Select item":"اختر الصنف","Select floor":"اختر الطابق",
+"Storage Type":"نوع التخزين","One Side only":"جهة واحدة فقط","Full Floor (one item fills whole floor)":"الطابق بالكامل (صنف واحد يملأ الطابق)",
+"Select side":"اختر الجهة","Position":"الموقع","e.g. 1 or 2":"مثال: 1 أو 2","SAVE LOCATION":"حفظ الموقع",
+"Saved in this browser on this device only. For shared saving across devices, a secure online database connection is required.":"يتم الحفظ في هذا المتصفح وعلى هذا الجهاز فقط. للمشاركة بين الأجهزة، يلزم ربط قاعدة بيانات آمنة.",
+"Remove from this place":"إزالة من هذا الموقع","No products found.":"لم يتم العثور على منتجات.",
+"Search Results":"نتائج البحث","product":"منتج","products":"منتجات","items":"أصناف","item":"صنف",
+"ITEM CODE:":"رمز الصنف:","LOW STOCK":"مخزون منخفض","Out of Stock":"غير متوفر",
+"Please enter the position number, e.g. 1 or 2.":"يرجى إدخال رقم الموقع، مثال: 1 أو 2.",
+"This floor is already FULL. Remove its full-floor item before adding anything else.":"هذا الطابق ممتلئ بالفعل. أزل الصنف الذي يشغل الطابق بالكامل قبل إضافة أي صنف آخر.",
+"This floor already has item locations. Choose an empty floor or remove those locations first.":"هذا الطابق يحتوي على أصناف بالفعل. اختر طابقاً فارغاً أو أزل المواقع الحالية أولاً.",
+"This exact position is already assigned to this item.":"هذا الموقع مخصص بالفعل لهذا الصنف.",
+"This position is already assigned. Choose another position.":"هذا الموقع مخصص بالفعل. اختر موقعاً آخر.",
+"Remove this item's location?":"هل تريد إزالة موقع هذا الصنف؟"
+};
+const UI_ENGLISH = Object.fromEntries(Object.entries(UI_TRANSLATIONS).map(([en,ar])=>[ar,en]));
+let currentLanguage = localStorage.getItem("superOudLanguage") || "en";
+function translateUiText(value) {
+    const dict = currentLanguage === "ar" ? UI_TRANSLATIONS : UI_ENGLISH;
+    const original = value;
+    const trimmed = value.trim();
+    if (dict[trimmed]) return value.replace(trimmed, dict[trimmed]);
+    let translated = trimmed;
+    const patterns = currentLanguage === "ar" ? [
+      [/^RACK (\\d+)$/i, "الرف $1"], [/^FLOOR (\\d+)$/i, "الطابق $1"],
+      [/^(\\d+) ITEMS ASSIGNED$/, "$1 أصناف مسجلة"], [/^(\\d+) ITEM ASSIGNED$/, "$1 صنف مسجل"],
+      [/^(\\d+) items in this rack$/, "$1 أصناف في هذا الرف"],
+      [/^(\\d+) items with locations$/, "$1 أصناف لها مواقع"],
+      [/^(\\d+) items$/, "$1 أصناف"], [/^(\\d+) item$/, "$1 صنف"],
+      [/^(\\d+) products$/, "$1 منتجات"], [/^(\\d+) product$/, "$1 منتج"],
+      [/^ITEM CODE: (.+)$/i, "رمز الصنف: $1"], [/^LOW STOCK · (.+)$/i, "مخزون منخفض · $1"],
+      [/^(.+) PCS$/, "$1 قطعة"], [/^4 floors · Left & Right$/, "٤ طوابق · يسار ويمين"],
+      [/^10 racks$/, "١٠ رفوف"]
+    ] : [
+      [/^الرف (\\d+)$/, "RACK $1"], [/^الطابق (\\d+)$/, "FLOOR $1"],
+      [/^(\\d+) أصناف مسجلة$/, "$1 ITEMS ASSIGNED"], [/^(\\d+) صنف مسجل$/, "$1 ITEM ASSIGNED"],
+      [/^(\\d+) أصناف في هذا الرف$/, "$1 items in this rack"],
+      [/^(\\d+) أصناف لها مواقع$/, "$1 items with locations"],
+      [/^(\\d+) أصناف$/, "$1 items"], [/^(\\d+) صنف$/, "$1 item"],
+      [/^(\\d+) منتجات$/, "$1 products"], [/^(\\d+) منتج$/, "$1 product"],
+      [/^رمز الصنف: (.+)$/i, "ITEM CODE: $1"], [/^مخزون منخفض · (.+)$/i, "LOW STOCK · $1"],
+      [/^(.+) قطعة$/, "$1 PCS"], [/^٤ طوابق · يسار ويمين$/, "4 floors · Left & Right"],
+      [/^١٠ رفوف$/, "10 racks"]
+    ];
+    for (const [pattern, replacement] of patterns) {
+        if (pattern.test(translated)) { translated = translated.replace(pattern, replacement); break; }
+    }
+    return value.replace(trimmed, translated);
+}
+function applyLanguage() {
+    document.documentElement.lang = currentLanguage === "ar" ? "ar" : "en";
+    document.documentElement.dir = currentLanguage === "ar" ? "rtl" : "ltr";
+    document.body.dir = currentLanguage === "ar" ? "rtl" : "ltr";
+    document.querySelectorAll("body *").forEach(el => {
+        if (el.children.length === 0 && el.tagName !== "SCRIPT" && el.tagName !== "STYLE") {
+            if (el.childNodes.length && el.childNodes[0].nodeType === Node.TEXT_NODE) {
+                el.childNodes[0].nodeValue = translateUiText(el.childNodes[0].nodeValue);
+            }
+        }
+    });
+    const search = document.getElementById("search");
+    if (search) search.placeholder = currentLanguage === "ar" ? "ابحث باسم المنتج أو رقم الصنف..." : "Search product name or item code...";
+    document.querySelectorAll(".lang-btn").forEach(btn => btn.classList.toggle("active", btn.id === (currentLanguage === "ar" ? "langArabic" : "langEnglish")));
+}
+document.getElementById("langEnglish").addEventListener("click", () => { currentLanguage="en"; localStorage.setItem("superOudLanguage","en"); renderCategories(); renderProducts(); applyLanguage(); });
+document.getElementById("langArabic").addEventListener("click", () => { currentLanguage="ar"; localStorage.setItem("superOudLanguage","ar"); renderCategories(); renderProducts(); applyLanguage(); });
+
 renderCategories();
 renderProducts();
+applyLanguage();
