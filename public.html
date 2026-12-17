@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Oud | Public Inventory</title>
+<meta name="description" content="Public read-only Super Oud inventory catalogue with stock and storage locations.">
+<meta name="robots" content="index, follow">
+<link rel="stylesheet" href="style.css?v=20261217-public1">
+<style>
+.public-note{max-width:760px;margin:16px auto 0;color:#aaa394;font-size:12px;line-height:1.6}
+.public-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0 28px}
+.public-stat{padding:16px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#242116,#12110e);text-align:center}
+.public-stat strong{display:block;color:var(--gold2);font-size:25px}.public-stat span{color:var(--muted);font-size:10px;letter-spacing:1px}
+.public-product{border:1px solid var(--line);border-radius:13px;background:linear-gradient(160deg,#1b1a16,#111);padding:16px;min-width:0}
+.public-product h3{color:#f3e9d2;font-size:14px;line-height:1.5;min-height:40px}
+.public-code{color:var(--muted);font-size:11px;margin:7px 0 12px}
+.public-details{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.public-detail{padding:9px;border:1px solid rgba(215,179,75,.13);border-radius:8px;background:rgba(0,0,0,.18);min-width:0}
+.public-detail small{display:block;color:var(--muted);font-size:9px;letter-spacing:.8px;margin-bottom:4px}
+.public-detail strong{display:block;color:var(--text);font-size:12px;overflow-wrap:anywhere}
+.public-locations{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+.public-locations h4{color:var(--gold2);font-size:10px;letter-spacing:1px;margin-bottom:8px}
+.public-location{font-size:11px;color:#e8dfca;padding:7px 9px;margin-top:5px;border-radius:7px;background:rgba(85,165,100,.12);border:1px solid rgba(110,205,125,.25)}
+.public-location.none{background:rgba(190,65,55,.1);border-color:rgba(225,105,95,.25);color:#ffaaa0}
+.public-stock{color:#b9d6a5!important}.public-stock.low{color:#f0ad54!important}.public-stock.out{color:#e59a87!important}
+@media(max-width:620px){.public-summary{gap:7px}.public-stat{padding:12px 5px}.public-stat strong{font-size:20px}.public-stat span{font-size:8px}.public-product{padding:12px}}
+</style>
+</head>
+<body>
+<div class="page-shell">
+<header class="hero">
+  <div class="brand-mark"><img src="./logo.png" alt="Super Oud logo"></div>
+  <p class="eyebrow">SUPER OUD PERFUMES</p>
+  <h1>PUBLIC INVENTORY</h1>
+  <p class="hero-subtitle">Product stock details and storage locations</p>
+  <div class="language-switch" role="group" aria-label="Language"><button type="button" id="langEnglish" class="lang-btn active">English</button><button type="button" id="langArabic" class="lang-btn">العربية</button></div>
+  <div class="search-box"><input type="text" id="publicSearch" placeholder="Search product name or item code..." autocomplete="off"><button type="button" id="publicSearchButton">Search</button></div>
+  <p class="public-note">READ-ONLY VIEW · Product details, stock and storage locations only.</p>
+</header>
+<main>
+  <section class="public-summary" aria-label="Inventory summary">
+    <div class="public-stat"><strong id="publicProducts">0</strong><span>TOTAL PRODUCTS</span></div>
+    <div class="public-stat"><strong id="publicStock">0</strong><span>TOTAL STOCK (PCS)</span></div>
+    <div class="public-stat"><strong id="publicLow">0</strong><span>LOW / OUT OF STOCK</span></div>
+  </section>
+  <section class="catalogue-section products-section">
+    <div class="section-heading product-heading"><div><p class="eyebrow">VIEW ONLY</p><h2 id="publicHeading">All Products</h2></div><span id="publicCount" class="product-count"></span></div>
+    <div id="publicResults" class="product-grid"></div>
+  </section>
+</main>
+<footer class="site-footer"><span>SUPER OUD PERFUMES</span><span>Public Inventory · Read Only</span></footer>
+</div>
+<script src="products.js?v=20261217-public1"></script>
+<script src="public.js?v=20261217-public1"></script>
+</body>
+</html>
