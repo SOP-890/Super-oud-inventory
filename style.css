@@ -131,3 +131,13 @@ body{min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 50
 .full-floor-slot{border:1px solid rgba(220,105,85,.72);background:rgba(160,55,40,.17);box-shadow:inset 3px 0 0 rgba(220,105,85,.75)}
 .full-floor-slot>strong{color:#ffad98}
 .full-floor-slot .rack-slot-item{border-color:rgba(220,105,85,.3)}
+
+
+/* User's requested color meaning: GREEN = item exists, RED = no item */
+.rack-side.occupied{background:rgba(85,165,100,.13)!important;border-color:rgba(110,205,125,.65)!important}
+.rack-side.occupied .rack-side-heading span{color:#9fe0a6!important}
+.rack-side.empty{background:rgba(190,65,55,.13)!important;border-color:rgba(225,105,95,.65)!important}
+.rack-side.empty .rack-side-heading span{color:#ffaaa0!important}
+.full-floor-slot{background:rgba(85,165,100,.13)!important;border-color:rgba(110,205,125,.7)!important;box-shadow:inset 3px 0 0 rgba(110,205,125,.8)!important}
+.full-floor-slot>strong{color:#9fe0a6!important}
+.full-floor-slot .rack-slot-item{border-color:rgba(110,205,125,.35)!important}
