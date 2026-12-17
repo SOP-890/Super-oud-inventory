@@ -179,3 +179,23 @@ html[dir="rtl"] .catalogue-actions{flex-direction:row-reverse}
 .stock-history-meta{font-size:10px;color:var(--muted);margin-top:8px}
 html[dir="rtl"] .stock-change-form,html[dir="rtl"] .stock-history-entry{direction:rtl;text-align:right}
 @media(max-width:600px){.stock-change-form{grid-template-columns:1fr}.save-stock-btn{grid-column:auto}.stock-history-values{gap:8px}}
+
+.inventory-dashboard{border:1px solid var(--line);border-radius:14px;padding:16px;margin:4px 0 24px;background:linear-gradient(145deg,rgba(215,179,75,.08),rgba(15,15,13,.96))}
+.dashboard-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
+.dashboard-heading h2{font-size:18px;color:var(--text);margin:2px 0 0}
+.dashboard-updated{font-size:9px;letter-spacing:1px;color:#9fe0a6;border:1px solid rgba(110,205,125,.3);border-radius:20px;padding:6px 9px}
+.dashboard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dashboard-card{min-width:0;min-height:112px;text-align:left;padding:13px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.2);display:flex;flex-direction:column;justify-content:space-between;color:var(--text)}
+button.dashboard-card{cursor:pointer}
+button.dashboard-card:hover{transform:translateY(-1px);border-color:var(--gold)}
+.dashboard-label{font-size:9px;letter-spacing:.8px;color:var(--muted);font-weight:800}
+.dashboard-card strong{font-size:27px;line-height:1.1;color:var(--text);font-variant-numeric:tabular-nums}
+.dashboard-card small{font-size:10px;color:var(--muted)}
+.dashboard-total{border-color:rgba(215,179,75,.35)}
+.dashboard-stock{border-color:rgba(100,160,210,.35)}
+.dashboard-low{border-color:rgba(220,165,75,.4)}
+.dashboard-low strong{color:#f0bd68}
+.dashboard-out{border-color:rgba(220,105,95,.4)}
+.dashboard-out strong{color:#ff9e93}
+html[dir="rtl"] .dashboard-card{text-align:right}
+@media(max-width:700px){.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-card{min-height:100px}.dashboard-card strong{font-size:24px}}
