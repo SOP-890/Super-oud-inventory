@@ -1,4 +1,5 @@
 const categoryOrder = ["Perfume","Body Spray","Room Spray","Dukhoon","Mattar","Collections","Gift Boxes"];
+const LOW_STOCK_LIMIT = 10;
 let activeCategory = "All";
 let currentProducts = Object.values(products);
 
@@ -30,6 +31,7 @@ function setProductImage(img, code) {
 
 function getFilteredProducts() {
     if (activeCategory === "In Stock") return currentProducts.filter(p => Number(p.stock) > 0);
+    if (activeCategory === "Low Stock") return currentProducts.filter(p => Number(p.stock) > 0 && Number(p.stock) <= LOW_STOCK_LIMIT);
     if (activeCategory === "Out of Stock") return currentProducts.filter(p => Number(p.stock) <= 0);
     if (activeCategory === "All") return currentProducts;
     return currentProducts.filter(p => getCategory(p) === activeCategory);
@@ -43,6 +45,7 @@ function renderCategories() {
         counts[c] = (counts[c] || 0) + 1;
     });
     const inStockCount = currentProducts.filter(p => Number(p.stock) > 0).length;
+    const lowStockCount = currentProducts.filter(p => Number(p.stock) > 0 && Number(p.stock) <= LOW_STOCK_LIMIT).length;
     const outOfStockCount = currentProducts.filter(p => Number(p.stock) <= 0).length;
     const available = categoryOrder.filter(c => counts[c]);
     holder.innerHTML = `
@@ -51,6 +54,9 @@ function renderCategories() {
       </button>
       <button class="category-btn stock-filter ${activeCategory === "In Stock" ? "active" : ""}" data-category="In Stock">
         <strong>In Stock</strong><span>${inStockCount} items</span>
+      </button>
+      <button class="category-btn low-filter ${activeCategory === "Low Stock" ? "active" : ""}" data-category="Low Stock">
+        <strong>Low Stock</strong><span>${lowStockCount} items · 1–${LOW_STOCK_LIMIT} PCS</span>
       </button>
       <button class="category-btn out-filter ${activeCategory === "Out of Stock" ? "active" : ""}" data-category="Out of Stock">
         <strong>Out of Stock</strong><span>${outOfStockCount} items</span>
@@ -72,14 +78,16 @@ function renderCategories() {
 
 function productCard(p) {
     const code = p.code;
-    const stockText = Number(p.stock) > 0 ? `${p.stock} PCS` : "Out of Stock";
+    const stock = Number(p.stock);
+    const stockText = stock <= 0 ? "Out of Stock" : stock <= LOW_STOCK_LIMIT ? `LOW STOCK · ${p.stock} PCS` : `${p.stock} PCS`;
+    const stockClass = stock <= 0 ? "out" : stock <= LOW_STOCK_LIMIT ? "low" : "";
     return `
       <article class="product-card" data-code="${code}" tabindex="0" role="button" aria-label="View ${p.name}">
         <img data-product-image="${code}" alt="${p.name}" loading="lazy">
         <div class="product-info">
           <h3>${p.name}</h3>
           <p class="item-code">ITEM CODE: ${code}</p>
-          <div class="product-meta"><span class="product-price">${p.price}</span><span class="stock-label ${Number(p.stock) > 0 ? "" : "out"}">${stockText}</span></div>
+          <div class="product-meta"><span class="product-price">${p.price}</span><span class="stock-label ${stockClass}">${stockText}</span></div>
         </div>
       </article>`;
 }
@@ -114,7 +122,6 @@ function searchProduct() {
     );
     activeCategory = "All";
     renderCategories();
-    document.getElementById("catalogueTitle").textContent = "Search Results";
     renderProducts(found);
     document.getElementById("catalogueTitle").textContent = "Search Results";
 }
