@@ -2,6 +2,13 @@ const categoryOrder = ["Perfume","Body Spray","Room Spray","Dukhoon","Mattar","C
 const LOW_STOCK_LIMIT = 10;
 let activeCategory = "All";
 let currentProducts = Object.values(products);
+let selectedRack = null;
+
+function getProductLocations(product) {
+    if (Array.isArray(product.locations)) return product.locations;
+    if (product.location && (product.location.floor || product.location.side || product.location.rack)) return [product.location];
+    return [];
+}
 
 function getCategory(product) {
     const name = (product.name || "").toUpperCase();
@@ -76,6 +83,7 @@ function renderCategories() {
     holder.querySelectorAll(".category-btn").forEach(btn => {
         btn.addEventListener("click", () => {
             activeCategory = btn.dataset.category;
+            if (activeCategory === "Storage Location") selectedRack = null;
             document.getElementById("search").value = "";
             renderCategories();
             renderProducts();
@@ -103,28 +111,62 @@ function renderStorageLocations() {
     const result = document.getElementById("result");
     const title = document.getElementById("catalogueTitle");
     const count = document.getElementById("productCount");
-    const located = currentProducts.map(p => {
-        const locations = Array.isArray(p.locations) ? p.locations : (p.location && (p.location.floor || p.location.side || p.location.rack) ? [p.location] : []);
-        return { product: p, locations };
-    }).filter(x => x.locations.length > 0);
-    title.textContent = "Storage Location";
-    count.textContent = located.length + (located.length === 1 ? " item" : " items");
-    result.innerHTML = located.length ? located.map(({product, locations}) => `
-      <article class="location-card">
-        <div class="location-card-head">
-          <div><h3>${product.name}</h3><p class="item-code">ITEM CODE: ${product.code}</p></div>
-          <span class="location-count">${locations.length} ${locations.length === 1 ? "LOCATION" : "LOCATIONS"}</span>
+    const rackNumbers = Array.from({length: 10}, (_, i) => String(i + 1));
+    const rackItems = rackNumbers.map(rack => ({
+        rack,
+        items: currentProducts.filter(p => getProductLocations(p).some(loc => String(loc.rack || "").trim() === rack))
+    }));
+
+    title.textContent = selectedRack ? "Rack " + selectedRack + " Storage" : "Select a Rack";
+    count.textContent = selectedRack
+        ? (rackItems.find(x => x.rack === selectedRack)?.items.length || 0) + " items in this rack"
+        : "10 racks";
+
+    const rackPanel = `
+      <div class="rack-selector">
+        <div class="rack-selector-title">SELECT RACK</div>
+        <div class="rack-grid">
+          ${rackItems.map(({rack, items}) => `
+            <button type="button" class="rack-button ${selectedRack === rack ? "active" : ""}" data-rack="${rack}">
+              <strong>RACK ${rack}</strong><span>${items.length} ${items.length === 1 ? "ITEM" : "ITEMS"}</span>
+            </button>`).join("")}
         </div>
-        <div class="location-list">
-          ${locations.map((loc, i) => `
-            <div class="location-row">
-              <span class="location-index">${i + 1}</span>
-              <span><small>FLOOR</small><strong>${loc.floor || "—"}</strong></span>
-              <span><small>SIDE</small><strong>${loc.side || "—"}</strong></span>
-              <span><small>RACK</small><strong>${loc.rack || "—"}</strong></span>
-            </div>`).join("")}
-        </div>
-      </article>`).join("") : '<div class="empty-state">No storage locations assigned yet.</div>';
+      </div>`;
+
+    if (!selectedRack) {
+        result.innerHTML = rackPanel + '<div class="rack-hint">Choose a rack to see which products are stored there.</div>';
+    } else {
+        const items = rackItems.find(x => x.rack === selectedRack).items;
+        const itemCards = items.length ? items.map(product => {
+            const allLocations = getProductLocations(product);
+            const matching = allLocations.filter(loc => String(loc.rack || "").trim() === selectedRack);
+            return `
+              <article class="location-card">
+                <div class="location-card-head">
+                  <div><h3>${product.name}</h3><p class="item-code">ITEM CODE: ${product.code}</p></div>
+                  <span class="location-count">${matching.length} IN RACK ${selectedRack}</span>
+                </div>
+                <div class="location-list">
+                  ${allLocations.map((loc, i) => `
+                    <div class="location-row ${String(loc.rack || "").trim() === selectedRack ? "current-rack-location" : "other-rack-location"}">
+                      <span class="location-index">${i + 1}</span>
+                      <span><small>FLOOR</small><strong>${loc.floor || "—"}</strong></span>
+                      <span><small>SIDE</small><strong>${loc.side || "—"}</strong></span>
+                      <span><small>RACK</small><strong>${loc.rack || "—"}</strong></span>
+                    </div>`).join("")}
+                </div>
+                ${allLocations.some(loc => String(loc.rack || "").trim() !== selectedRack) ? '<p class="other-location-note">This item is also stored in the other location(s) shown above.</p>' : ""}
+              </article>`;
+        }).join("") : '<div class="empty-state">No items assigned to Rack ' + selectedRack + ' yet.</div>';
+        result.innerHTML = rackPanel + itemCards;
+    }
+
+    result.querySelectorAll(".rack-button").forEach(button => {
+        button.addEventListener("click", () => {
+            selectedRack = button.dataset.rack;
+            renderStorageLocations();
+        });
+    });
 }
 
 function renderProducts(list) {
