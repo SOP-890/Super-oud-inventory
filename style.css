@@ -141,3 +141,15 @@ body{min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 50
 .full-floor-slot{background:rgba(85,165,100,.13)!important;border-color:rgba(110,205,125,.7)!important;box-shadow:inset 3px 0 0 rgba(110,205,125,.8)!important}
 .full-floor-slot>strong{color:#9fe0a6!important}
 .full-floor-slot .rack-slot-item{border-color:rgba(110,205,125,.35)!important}
+
+/* Bilingual language selector */
+.language-switch{display:flex;justify-content:flex-end;gap:7px;margin:0 auto 12px;width:min(560px,92%)}
+.lang-btn{border:1px solid var(--line);border-radius:20px;background:#15140f;color:var(--text);padding:8px 15px;font-size:12px;cursor:pointer}
+.lang-btn.active{border-color:var(--gold);background:rgba(215,179,75,.18);color:var(--gold2)}
+html[dir="rtl"] body{text-align:right}
+html[dir="rtl"] .section-heading,html[dir="rtl"] .product-heading{direction:rtl}
+html[dir="rtl"] .search-box{direction:rtl}
+html[dir="rtl"] .rack-selector-title,html[dir="rtl"] .rack-side-heading,html[dir="rtl"] .warehouse-floor h3{text-align:right}
+html[dir="rtl"] .rack-button{text-align:right}
+html[dir="rtl"] .add-location-form label{text-align:right}
+html[dir="rtl"] .location-form-grid,html[dir="rtl"] .rack-sides{direction:rtl}
