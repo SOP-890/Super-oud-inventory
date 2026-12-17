@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Product Details | Super Oud</title>
-<link rel="stylesheet" href="style.css?v=20261217-12">
+<link rel="stylesheet" href="style.css?v=20261217-14">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 .container{width:min(760px,92%);margin:35px auto}
@@ -29,7 +29,7 @@
   <div class="logo"><img src="logo.png" alt="Super Oud logo"><h1>SUPER OUD</h1><div class="language-switch"><button type="button" id="langEnglish" class="lang-btn">English</button><button type="button" id="langArabic" class="lang-btn">العربية</button></div></div>
   <div id="result"></div>
 </div>
-<script src="products.js?v=20261217-12"></script>
+<script src="products.js?v=20261217-14"></script>
 <script>
 
 const productTranslations = {
@@ -52,6 +52,7 @@ const id = params.get("id");
 const result = document.getElementById("result");
 if (products[id]) {
     const p = products[id];
+    try { const saved = JSON.parse(localStorage.getItem("superOudStockOverridesV1") || "{}"); if (Object.prototype.hasOwnProperty.call(saved, id)) p.stock = saved[id]; } catch(e) {}
     const loc = p.location || {};
     const floor = loc.floor || "Not Assigned";
     const side = loc.side || "Not Assigned";
