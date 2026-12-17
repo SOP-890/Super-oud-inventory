@@ -122,3 +122,7 @@ body{min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 50
 .save-location-btn{margin-top:13px;padding:12px 18px;border:0;border-radius:8px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#17130a;font-weight:700;cursor:pointer}
 .storage-save-note{font-size:10px;color:var(--muted);line-height:1.5;margin-top:9px}
 @media(max-width:620px){.rack-sides{grid-template-columns:1fr 1fr;gap:7px}.rack-side{padding:8px}.location-form-grid{grid-template-columns:1fr}.warehouse-floor{padding:10px}}
+
+.full-floor-slot{border:1px solid rgba(220,130,100,.55);background:rgba(160,65,45,.12);border-radius:9px;padding:11px;margin-bottom:10px}
+.full-floor-slot>strong{display:block;color:#f0a28e;font-size:11px;letter-spacing:.8px;margin-bottom:8px}
+.add-location-form label[hidden]{display:none!important}
