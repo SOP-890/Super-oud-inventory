@@ -81,12 +81,15 @@ function productCard(p) {
     const stock = Number(p.stock);
     const stockText = stock <= 0 ? "Out of Stock" : stock <= LOW_STOCK_LIMIT ? `LOW STOCK · ${p.stock} PCS` : `${p.stock} PCS`;
     const stockClass = stock <= 0 ? "out" : stock <= LOW_STOCK_LIMIT ? "low" : "";
+    const loc = p.location || {};
+    const locationText = [loc.floor, loc.side, loc.rack].filter(Boolean).join(" · ") || "Not Assigned";
     return `
       <article class="product-card" data-code="${code}" tabindex="0" role="button" aria-label="View ${p.name}">
         <img data-product-image="${code}" alt="${p.name}" loading="lazy">
         <div class="product-info">
           <h3>${p.name}</h3>
           <p class="item-code">ITEM CODE: ${code}</p>
+          <p class="product-location">LOCATION: ${locationText}</p>
           <div class="product-meta"><span class="product-price">${p.price}</span><span class="stock-label ${stockClass}">${stockText}</span></div>
         </div>
       </article>`;
