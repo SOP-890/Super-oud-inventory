@@ -28,6 +28,13 @@ function setProductImage(img, code) {
     img.src = sources[0];
 }
 
+function getFilteredProducts() {
+    if (activeCategory === "In Stock") return currentProducts.filter(p => Number(p.stock) > 0);
+    if (activeCategory === "Out of Stock") return currentProducts.filter(p => Number(p.stock) <= 0);
+    if (activeCategory === "All") return currentProducts;
+    return currentProducts.filter(p => getCategory(p) === activeCategory);
+}
+
 function renderCategories() {
     const holder = document.getElementById("categories");
     const counts = {};
@@ -35,10 +42,18 @@ function renderCategories() {
         const c = getCategory(p);
         counts[c] = (counts[c] || 0) + 1;
     });
+    const inStockCount = currentProducts.filter(p => Number(p.stock) > 0).length;
+    const outOfStockCount = currentProducts.filter(p => Number(p.stock) <= 0).length;
     const available = categoryOrder.filter(c => counts[c]);
     holder.innerHTML = `
       <button class="category-btn ${activeCategory === "All" ? "active" : ""}" data-category="All">
         <strong>All Products</strong><span>${currentProducts.length} items</span>
+      </button>
+      <button class="category-btn stock-filter ${activeCategory === "In Stock" ? "active" : ""}" data-category="In Stock">
+        <strong>In Stock</strong><span>${inStockCount} items</span>
+      </button>
+      <button class="category-btn out-filter ${activeCategory === "Out of Stock" ? "active" : ""}" data-category="Out of Stock">
+        <strong>Out of Stock</strong><span>${outOfStockCount} items</span>
       </button>
       ${available.map(c => `
         <button class="category-btn ${activeCategory === c ? "active" : ""}" data-category="${c}">
@@ -73,7 +88,7 @@ function renderProducts(list) {
     const result = document.getElementById("result");
     const title = document.getElementById("catalogueTitle");
     const count = document.getElementById("productCount");
-    const shown = list || currentProducts.filter(p => activeCategory === "All" || getCategory(p) === activeCategory);
+    const shown = list || getFilteredProducts();
     title.textContent = activeCategory === "All" ? "All Products" : activeCategory;
     count.textContent = shown.length + (shown.length === 1 ? " product" : " products");
     result.innerHTML = shown.length ? shown.map(productCard).join("") : '<div class="empty-state">No products found.</div>';
