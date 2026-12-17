@@ -6,7 +6,7 @@
 <title>Super Oud Inventory</title>
 <meta name="description" content="Browse and search Super Oud products, view stock and prices, and scan product QR codes.">
 <meta name="robots" content="index, follow">
-<link rel="stylesheet" href="style.css?v=20261217-12">
+<link rel="stylesheet" href="style.css?v=20261217-13">
 </head>
 <body>
 <div class="page-shell">
@@ -33,14 +33,15 @@
     <section class="catalogue-section products-section">
       <div class="section-heading product-heading">
         <div><p class="eyebrow">THE COLLECTION</p><h2 id="catalogueTitle">All Products</h2></div>
-        <span id="productCount" class="product-count"></span>
+        <div class="catalogue-actions"><span id="productCount" class="product-count"></span><button type="button" id="exportExcelButton" class="export-excel-btn">EXPORT EXCEL</button></div>
       </div>
       <div id="result" class="product-grid"></div>
     </section>
   </main>
   <footer class="site-footer"><span>SUPER OUD PERFUMES</span><span>Luxury in every detail</span></footer>
 </div>
-<script src="products.js?v=20261217-12"></script>
-<script src="script.js?v=20261217-12"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="products.js?v=20261217-13"></script>
+<script src="script.js?v=20261217-13"></script>
 </body>
 </html>
