@@ -126,3 +126,8 @@ body{min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 50
 .full-floor-slot{border:1px solid rgba(220,130,100,.55);background:rgba(160,65,45,.12);border-radius:9px;padding:11px;margin-bottom:10px}
 .full-floor-slot>strong{display:block;color:#f0a28e;font-size:11px;letter-spacing:.8px;margin-bottom:8px}
 .add-location-form label[hidden]{display:none!important}
+
+/* Full-floor occupancy replaces the separate Left/Right display */
+.full-floor-slot{border:1px solid rgba(220,105,85,.72);background:rgba(160,55,40,.17);box-shadow:inset 3px 0 0 rgba(220,105,85,.75)}
+.full-floor-slot>strong{color:#ffad98}
+.full-floor-slot .rack-slot-item{border-color:rgba(220,105,85,.3)}
