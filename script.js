@@ -48,7 +48,14 @@ function renderCategories() {
     const lowStockCount = currentProducts.filter(p => Number(p.stock) > 0 && Number(p.stock) <= LOW_STOCK_LIMIT).length;
     const outOfStockCount = currentProducts.filter(p => Number(p.stock) <= 0).length;
     const available = categoryOrder.filter(c => counts[c]);
+    const locationCount = currentProducts.filter(p => {
+        const list = Array.isArray(p.locations) ? p.locations : (p.location && (p.location.floor || p.location.side || p.location.rack) ? [p.location] : []);
+        return list.length > 0;
+    }).length;
     holder.innerHTML = `
+      <button class="category-btn location-filter ${activeCategory === "Storage Location" ? "active" : ""}" data-category="Storage Location">
+        <strong>Storage Location</strong><span>${locationCount} items with locations</span>
+      </button>
       <button class="category-btn ${activeCategory === "All" ? "active" : ""}" data-category="All">
         <strong>All Products</strong><span>${currentProducts.length} items</span>
       </button>
@@ -81,24 +88,50 @@ function productCard(p) {
     const stock = Number(p.stock);
     const stockText = stock <= 0 ? "Out of Stock" : stock <= LOW_STOCK_LIMIT ? `LOW STOCK · ${p.stock} PCS` : `${p.stock} PCS`;
     const stockClass = stock <= 0 ? "out" : stock <= LOW_STOCK_LIMIT ? "low" : "";
-    const loc = p.location || {};
-    const locationText = [loc.floor, loc.side, loc.rack].filter(Boolean).join(" · ") || "Not Assigned";
     return `
       <article class="product-card" data-code="${code}" tabindex="0" role="button" aria-label="View ${p.name}">
         <img data-product-image="${code}" alt="${p.name}" loading="lazy">
         <div class="product-info">
           <h3>${p.name}</h3>
           <p class="item-code">ITEM CODE: ${code}</p>
-          <p class="product-location">LOCATION: ${locationText}</p>
           <div class="product-meta"><span class="product-price">${p.price}</span><span class="stock-label ${stockClass}">${stockText}</span></div>
         </div>
       </article>`;
+}
+
+function renderStorageLocations() {
+    const result = document.getElementById("result");
+    const title = document.getElementById("catalogueTitle");
+    const count = document.getElementById("productCount");
+    const located = currentProducts.map(p => {
+        const locations = Array.isArray(p.locations) ? p.locations : (p.location && (p.location.floor || p.location.side || p.location.rack) ? [p.location] : []);
+        return { product: p, locations };
+    }).filter(x => x.locations.length > 0);
+    title.textContent = "Storage Location";
+    count.textContent = located.length + (located.length === 1 ? " item" : " items");
+    result.innerHTML = located.length ? located.map(({product, locations}) => `
+      <article class="location-card">
+        <div class="location-card-head">
+          <div><h3>${product.name}</h3><p class="item-code">ITEM CODE: ${product.code}</p></div>
+          <span class="location-count">${locations.length} ${locations.length === 1 ? "LOCATION" : "LOCATIONS"}</span>
+        </div>
+        <div class="location-list">
+          ${locations.map((loc, i) => `
+            <div class="location-row">
+              <span class="location-index">${i + 1}</span>
+              <span><small>FLOOR</small><strong>${loc.floor || "—"}</strong></span>
+              <span><small>SIDE</small><strong>${loc.side || "—"}</strong></span>
+              <span><small>RACK</small><strong>${loc.rack || "—"}</strong></span>
+            </div>`).join("")}
+        </div>
+      </article>`).join("") : '<div class="empty-state">No storage locations assigned yet.</div>';
 }
 
 function renderProducts(list) {
     const result = document.getElementById("result");
     const title = document.getElementById("catalogueTitle");
     const count = document.getElementById("productCount");
+    if (activeCategory === "Storage Location" && !list) { renderStorageLocations(); return; }
     const shown = list || getFilteredProducts();
     title.textContent = activeCategory === "All" ? "All Products" : activeCategory;
     count.textContent = shown.length + (shown.length === 1 ? " product" : " products");
