@@ -7,7 +7,7 @@ const products = {
     ,
     price: "150 AED",
     warehouse: "MAIN BRANCH",
-    location: { floor: "4", side: "All", rack: "4" },
+    location: { floor: "4", side: "All", rack: "3" },
     status: "AVAILABLE"
 },
 
@@ -278,7 +278,7 @@ const products = {
     stock: 343,
     price: "200 AED",
     warehouse: "MAIN BRANCH",
-    location: { floor: "", side: "", rack: "" },
+    location: { floor: "2", side: "Full", rack: "4" },{ floor: "3", side: "LEFT", rack: "4" }
     status: "AVAILABLE"
 },
     
@@ -328,7 +328,7 @@ const products = {
     stock: 60,
     price: "399 AED",
     warehouse: "MAIN BRANCH",
-    location: { floor: "", side: "", rack: "" },
+    location: { floor: "3", side: "Right", rack: "4" },
     status: "AVAILABLE"
 },
     
