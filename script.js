@@ -136,7 +136,18 @@ function getFilteredProducts() {
     return currentProducts.filter(p => getCategory(p) === activeCategory);
 }
 
+
+function updateInventoryDashboard(){
+ const totalProducts=currentProducts.length;
+ const totalStock=currentProducts.reduce((sum,p)=>sum+Math.max(0,Number(p.stock)||0),0);
+ const lowStock=currentProducts.filter(p=>Number(p.stock)>0&&Number(p.stock)<=LOW_STOCK_LIMIT).length;
+ const outOfStock=currentProducts.filter(p=>Number(p.stock)<=0).length;
+ const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=Number(value).toLocaleString();};
+ set("dashTotalProducts",totalProducts);set("dashTotalStock",totalStock);set("dashLowStock",lowStock);set("dashOutStock",outOfStock);
+}
+
 function renderCategories() {
+    updateInventoryDashboard();
     const holder = document.getElementById("categories");
     const counts = {};
     currentProducts.forEach(p => {
@@ -422,7 +433,7 @@ document.getElementById("search").addEventListener("keypress", function(e) {
 
 /* English / Arabic language switch */
 const UI_TRANSLATIONS = {
-"INVENTORY":"المخزون","SUPER OUD PERFUMES":"عطور سوبر عود","Discover our collection · Search by name or item code · Scan to view":"اكتشف مجموعتنا · ابحث باسم المنتج أو رقمه · امسح الرمز للعرض",
+"INVENTORY":"المخزون","OVERVIEW":"نظرة عامة","Inventory Dashboard":"لوحة تحكم المخزون","LIVE SUMMARY":"ملخص مباشر","TOTAL PRODUCTS":"إجمالي المنتجات","TOTAL STOCK":"إجمالي المخزون","LOW STOCK":"مخزون منخفض","OUT OF STOCK":"نفد المخزون","Products":"منتجات","PCS":"قطعة","SUPER OUD PERFUMES":"عطور سوبر عود","Discover our collection · Search by name or item code · Scan to view":"اكتشف مجموعتنا · ابحث باسم المنتج أو رقمه · امسح الرمز للعرض",
 "Search product name or item code...":"ابحث باسم المنتج أو رقم الصنف...","Search":"بحث","Live product catalogue":"كتالوج المنتجات المباشر",
 "EXPLORE":"استكشف","Product Categories":"فئات المنتجات","THE COLLECTION":"المجموعة","All Products":"كل المنتجات",
 "Storage Location":"موقع التخزين","In Stock":"متوفر في المخزون","Low Stock":"مخزون منخفض","Out of Stock":"غير متوفر",
@@ -502,6 +513,14 @@ document.getElementById("langArabic").addEventListener("click", () => { currentL
 
 const exportButton = document.getElementById("exportExcelButton");
 if (exportButton) exportButton.addEventListener("click", exportInventoryToExcel);
+
+
+document.querySelectorAll("[data-dashboard-filter]").forEach(card=>card.addEventListener("click",()=>{
+ activeCategory=card.dataset.dashboardFilter;
+ document.getElementById("search").value="";
+ renderCategories();renderProducts();
+ document.querySelector(".products-section").scrollIntoView({behavior:"smooth",block:"start"});
+}));
 
 renderCategories();
 renderProducts();
