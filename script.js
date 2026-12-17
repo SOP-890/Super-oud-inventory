@@ -150,17 +150,21 @@ function renderStorageLocations() {
     } else {
         const productOptions = currentProducts.map(p => `<option value="${p.code}">${p.code} — ${p.name}</option>`).join("");
         const floors = [4,3,2,1];
+        const fullFloorEntries = floor => {
+            const entries = [];
+            currentProducts.forEach(product => getProductLocations(product).forEach((loc, idx) => {
+                const side = String(loc.side || "").toLowerCase();
+                if (String(loc.rack || "").trim() === selectedRack && String(loc.floor || "").trim() === String(floor) && (side === "full" || side === "all")) entries.push({product, loc, idx});
+            }));
+            return entries;
+        };
         const sideHtml = (floor, side) => {
             const entries = [];
-            currentProducts.forEach(product => {
-                getProductLocations(product).forEach((loc, idx) => {
-                    if (String(loc.rack || "").trim() !== selectedRack || String(loc.floor || "").trim() !== String(floor)) return;
-                    const rawSide = String(loc.side || "").toLowerCase();
-                    const isFull = rawSide.includes("full") || rawSide === "all";
-                    const matches = isFull || rawSide.includes(side.toLowerCase());
-                    if (matches) entries.push({product, loc, idx, isFull});
-                });
-            });
+            currentProducts.forEach(product => getProductLocations(product).forEach((loc, idx) => {
+                if (String(loc.rack || "").trim() !== selectedRack || String(loc.floor || "").trim() !== String(floor)) return;
+                const rawSide = String(loc.side || "").toLowerCase();
+                if (rawSide !== "full" && rawSide !== "all" && rawSide.includes(side.toLowerCase())) entries.push({product, loc, idx});
+            }));
             const unique = entries.filter((entry, i, arr) => arr.findIndex(x => x.product.code === entry.product.code && x.idx === entry.idx) === i);
             return `
               <div class="rack-side ${unique.length ? "occupied" : "empty"}">
@@ -168,18 +172,26 @@ function renderStorageLocations() {
                 ${unique.length ? unique.map(entry => `
                   <div class="rack-slot-item">
                     <strong>${entry.product.name}</strong>
-                    <small>${entry.product.code} · ${entry.isFull ? "FULL FLOOR — NO SPACE" : (entry.loc.position ? side + " " + entry.loc.position : side + " · POSITION NOT SET")}</small>
+                    <small>${entry.product.code} · ${side} ${entry.loc.position || "POSITION NOT SET"}</small>
                     <button type="button" class="remove-location-btn" data-code="${entry.product.code}" data-index="${entry.idx}">Remove from this place</button>
                   </div>`).join("") : '<p class="empty-place">No item recorded here</p>'}
-                <div class="space-status">${unique.length ? "Use another numbered position if space is available" : "No assigned item — available to assign"}</div>
+                <div class="space-status">${unique.length ? "Another numbered position may be used if there is physical space" : "No assigned item — available to assign"}</div>
               </div>`;
+        };
+        const fullFloorHtml = floor => {
+            const entries = fullFloorEntries(floor);
+            return entries.length ? `
+              <div class="full-floor-slot">
+                <strong>FULL FLOOR — ENTIRE FLOOR OCCUPIED</strong>
+                ${entries.map(entry => `<div class="rack-slot-item"><strong>${entry.product.name}</strong><small>${entry.product.code} · FULL FLOOR</small><button type="button" class="remove-location-btn" data-code="${entry.product.code}" data-index="${entry.idx}">Remove from this place</button></div>`).join("")}
+              </div>` : "";
         };
         const mapHtml = `
           <div class="warehouse-map">
             ${floors.map(floor => `
               <section class="warehouse-floor">
                 <h3>FLOOR ${floor}${floor === 4 ? ' <small>· TOP LEVEL</small>' : ''}</h3>
-                <div class="rack-sides">${sideHtml(floor,"Left")}${sideHtml(floor,"Right")}</div>
+                ${fullFloorHtml(floor)}<div class="rack-sides">${sideHtml(floor,"Left")}${sideHtml(floor,"Right")}</div>
               </section>`).join("")}
           </div>`;
         const addForm = `
@@ -188,30 +200,47 @@ function renderStorageLocations() {
             <label>Item<select name="code" required><option value="">Select item</option>${productOptions}</select></label>
             <div class="location-form-grid">
               <label>Floor<select name="floor" required><option value="">Select floor</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
-              <label>Side<select name="side" required><option value="">Select side</option><option value="Left">Left</option><option value="Right">Right</option></select></label>
-              <label>Position<input name="position" type="number" min="1" step="1" placeholder="e.g. 1 or 2" required></label>
+              <label>Storage Type<select name="storageType" required><option value="Full">Full Floor (one item fills whole floor)</option><option value="Side">One Side only</option></select></label>
+              <label class="side-field">Side<select name="side"><option value="Left">Left</option><option value="Right">Right</option></select></label>
+              <label class="position-field">Position<input name="position" type="number" min="1" step="1" placeholder="e.g. 1 or 2"></label>
             </div>
             <button type="submit" class="save-location-btn">SAVE LOCATION</button>
             <p class="storage-save-note">Saved in this browser on this device only. For shared saving across devices, a secure online database connection is required.</p>
           </form>`;
         result.innerHTML = rackPanel + mapHtml + addForm;
         const form = document.getElementById("addLocationForm");
+        const storageTypeSelect = form.elements.storageType;
+        const sideField = form.querySelector(".side-field");
+        const positionField = form.querySelector(".position-field");
+        const updateStorageTypeFields = () => {
+            const sideMode = storageTypeSelect.value === "Side";
+            sideField.hidden = !sideMode;
+            positionField.hidden = !sideMode;
+            form.elements.side.required = sideMode;
+            form.elements.position.required = sideMode;
+        };
+        storageTypeSelect.addEventListener("change", updateStorageTypeFields);
+        updateStorageTypeFields();
         form.addEventListener("submit", event => {
             event.preventDefault();
             const code = form.elements.code.value;
             const floor = form.elements.floor.value;
-            const side = form.elements.side.value;
-            const position = form.elements.position.value;
+            const storageType = form.elements.storageType.value;
+            const side = storageType === "Full" ? "Full" : form.elements.side.value;
+            const position = storageType === "Full" ? "" : form.elements.position.value.trim();
             const product = currentProducts.find(p => p.code === code);
             if (!product) return;
+            if (storageType === "Side" && !position) { alert("Please enter the position number, e.g. 1 or 2."); return; }
             const locations = getProductLocations(product).slice();
-            const floorIsFull = currentProducts.some(p => getProductLocations(p).some(loc => String(loc.rack) === selectedRack && String(loc.floor) === floor && ["full", "all"].includes(String(loc.side || "").toLowerCase())));
-            if (floorIsFull) { alert("This floor is marked FULL. Choose another floor."); return; }
+            const floorLocations = currentProducts.flatMap(p => getProductLocations(p).map(loc => ({p,loc}))).filter(x => String(x.loc.rack) === selectedRack && String(x.loc.floor) === floor);
+            const floorIsFull = floorLocations.some(x => ["full", "all"].includes(String(x.loc.side || "").toLowerCase()));
+            if (floorIsFull) { alert("This floor is already FULL. Remove its full-floor item before adding anything else."); return; }
+            if (storageType === "Full" && floorLocations.length) { alert("This floor already has item locations. Choose an empty floor or remove those locations first."); return; }
             const duplicate = locations.some(loc => String(loc.rack) === selectedRack && String(loc.floor) === floor && String(loc.side).toLowerCase() === side.toLowerCase() && String(loc.position || "") === position);
             if (duplicate) { alert("This exact position is already assigned to this item."); return; }
-            const occupied = currentProducts.some(p => getProductLocations(p).some(loc =>
+            const occupied = storageType === "Side" && currentProducts.some(p => getProductLocations(p).some(loc =>
                 String(loc.rack) === selectedRack && String(loc.floor) === floor &&
-                (String(loc.side).toLowerCase().includes(side.toLowerCase()) || String(loc.side).toLowerCase() === "all" || String(loc.side).toLowerCase().includes("full")) &&
+                String(loc.side).toLowerCase() === side.toLowerCase() &&
                 String(loc.position || "") === position
             ));
             if (occupied) { alert("This position is already assigned. Choose another position."); return; }
