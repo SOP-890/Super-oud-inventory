@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Product Details | Super Oud</title>
-<link rel="stylesheet" href="style.css?v=20261217-3">
+<link rel="stylesheet" href="style.css?v=20261217-12">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 .container{width:min(760px,92%);margin:35px auto}
@@ -26,11 +26,27 @@
 </head>
 <body>
 <div class="container">
-  <div class="logo"><img src="logo.png" alt="Super Oud logo"><h1>SUPER OUD</h1></div>
+  <div class="logo"><img src="logo.png" alt="Super Oud logo"><h1>SUPER OUD</h1><div class="language-switch"><button type="button" id="langEnglish" class="lang-btn">English</button><button type="button" id="langArabic" class="lang-btn">العربية</button></div></div>
   <div id="result"></div>
 </div>
-<script src="products.js?v=20261217-3"></script>
+<script src="products.js?v=20261217-12"></script>
 <script>
+
+const productTranslations = {
+"Item Code:":"رمز الصنف:","Stock:":"المخزون:","Price:":"السعر:","Warehouse:":"المستودع:","Status:":"الحالة:",
+"STORAGE LOCATION":"موقع التخزين","FLOOR":"الطابق","SIDE":"الجهة","RACK / SHELF":"الرف / الرف الفرعي",
+"SCAN FOR PRODUCT DETAILS":"امسح الرمز لعرض تفاصيل المنتج","PRINT":"طباعة","Product Not Found":"لم يتم العثور على المنتج",
+"Not Assigned":"غير محدد","Available":"متوفر","Out of Stock":"غير متوفر"
+};
+function applyProductLanguage(){
+ const ar=localStorage.getItem("superOudLanguage")==="ar";
+ document.documentElement.lang=ar?"ar":"en";document.documentElement.dir=ar?"rtl":"ltr";document.body.dir=ar?"rtl":"ltr";
+ document.querySelectorAll("#result *").forEach(el=>{if(el.children.length===0&&el.childNodes.length&&el.childNodes[0].nodeType===Node.TEXT_NODE){const t=el.childNodes[0].nodeValue.trim();if(ar&&productTranslations[t])el.childNodes[0].nodeValue=el.childNodes[0].nodeValue.replace(t,productTranslations[t]);else if(!ar){const en=Object.fromEntries(Object.entries(productTranslations).map(([k,v])=>[v,k]));if(en[t])el.childNodes[0].nodeValue=el.childNodes[0].nodeValue.replace(t,en[t]);}}});
+ document.querySelectorAll(".lang-btn").forEach(btn=>btn.classList.toggle("active",btn.id===(ar?"langArabic":"langEnglish")));
+}
+document.getElementById("langEnglish").addEventListener("click",()=>{localStorage.setItem("superOudLanguage","en");location.reload();});
+document.getElementById("langArabic").addEventListener("click",()=>{localStorage.setItem("superOudLanguage","ar");location.reload();});
+
 const params = new URLSearchParams(window.location.search);
 const id = params.get("id");
 const result = document.getElementById("result");
@@ -73,8 +89,10 @@ if (products[id]) {
     };
     image.src = id + "." + formats[index];
     new QRCode(document.getElementById("qrcode"), {text:window.location.href,width:180,height:180});
+    applyProductLanguage();
 } else {
     result.innerHTML = '<div class="card"><h2>Product Not Found</h2></div>';
+    applyProductLanguage();
 }
 </script>
 </body>
