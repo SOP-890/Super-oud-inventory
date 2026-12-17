@@ -153,3 +153,9 @@ html[dir="rtl"] .rack-selector-title,html[dir="rtl"] .rack-side-heading,html[dir
 html[dir="rtl"] .rack-button{text-align:right}
 html[dir="rtl"] .add-location-form label{text-align:right}
 html[dir="rtl"] .location-form-grid,html[dir="rtl"] .rack-sides{direction:rtl}
+
+.catalogue-actions{display:flex;align-items:center;gap:12px;justify-content:flex-end}
+.export-excel-btn{border:1px solid rgba(115,190,125,.65);background:rgba(75,145,85,.15);color:#a9e5ae;border-radius:8px;padding:10px 15px;font-size:11px;font-weight:800;letter-spacing:.7px;cursor:pointer;white-space:nowrap}
+.export-excel-btn:hover{background:rgba(75,145,85,.25);border-color:#8bd394}
+html[dir="rtl"] .catalogue-actions{flex-direction:row-reverse}
+@media(max-width:600px){.catalogue-actions{gap:7px;flex-wrap:wrap}.export-excel-btn{padding:8px 10px;font-size:10px}}
