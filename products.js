@@ -278,7 +278,7 @@ const products = {
     stock: 343,
     price: "200 AED",
     warehouse: "MAIN BRANCH",
-    location: { floor: "2", side: "Full", rack: "4" },{ floor: "3", side: "LEFT", rack: "4" }
+    location: { floor: "2 / 3", side: "Full / LEFT", rack: "4" },
     status: "AVAILABLE"
 },
     
