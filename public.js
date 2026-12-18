@@ -19,10 +19,12 @@
     "FULL FLOOR — ENTIRE FLOOR OCCUPIED":"الطابق ممتلئ بالكامل","No item recorded here":"لا يوجد صنف مسجل هنا",
     "No matching products found.":"لم يتم العثور على منتجات.","Public Inventory · Read Only":"المخزون العام · للعرض فقط"
   };
+  const publicEnglish = Object.fromEntries(Object.entries(publicTranslations).map(([en,ar])=>[ar,en]));
   function translatePublicText(value) {
     const trimmed=value.trim();
     if(!trimmed) return value;
-    let translated=publicTranslations[trimmed];
+    const dictionary=currentLanguage==="ar"?publicTranslations:publicEnglish;
+    let translated=dictionary[trimmed];
     if(!translated) {
       const patterns=[
         [/^RACK (\\d+)$/i,"الرف $1"],[/^RACK (\\d+) STORAGE MAP$/i,"خريطة تخزين الرف $1"],
