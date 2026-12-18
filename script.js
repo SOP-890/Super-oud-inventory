@@ -213,6 +213,7 @@ function productCard(p) {
           <h3>${p.name}</h3>
           <p class="item-code">ITEM CODE: ${code}</p>
           <div class="product-meta"><span class="product-price">${p.price}</span><span class="stock-label ${stockClass}">${stockText}</span></div>
+          <button type="button" class="edit-product-btn" data-edit-code="${code}">✎ EDIT ITEM</button>
         </div>
       </article>`;
 }
@@ -412,10 +413,43 @@ function renderProducts(list) {
     result.innerHTML = shown.length ? shown.map(productCard).join("") : '<div class="empty-state">No products found.</div>';
     result.querySelectorAll("img[data-product-image]").forEach(img => { const p=currentProducts.find(item=>item.code===img.dataset.productImage); setProductImage(img, img.dataset.productImage, p && p.image_url); });
     applyLanguage();
+    result.querySelectorAll(".edit-product-btn").forEach(button=>button.addEventListener("click",event=>{event.stopPropagation();openEditProduct(button.dataset.editCode);}));
     result.querySelectorAll(".product-card").forEach(card => {
         const open = () => window.location.href = "product.html?id=" + encodeURIComponent(card.dataset.code);
         card.addEventListener("click", open);
         card.addEventListener("keydown", e => { if (e.key === "Enter") open(); });
+    });
+}
+
+
+function openEditProduct(code) {
+    const product=currentProducts.find(item=>item.code===code);
+    if(!product || !sharedDb || !sharedAdminUser){alert("Admin sign-in required.");return;}
+    document.getElementById("editProductModal")?.remove();
+    const modal=document.createElement("div");modal.id="editProductModal";modal.className="edit-product-modal";
+    const form=document.createElement("form");form.className="edit-product-dialog";
+    form.innerHTML='<div class="edit-product-head"><div><p class="eyebrow">ADMIN TOOLS</p><h2>Edit Existing Item</h2></div><button type="button" class="close-edit-btn">×</button></div><p class="edit-code">ITEM CODE: '+product.code+'</p><label>Product Name<input name="name" required></label><label>Stock (PCS)<input name="stock" type="number" min="0" step="1" required></label><label>Price<input name="price" required></label><label>Category<select name="category"></select></label><label>Warehouse<input name="warehouse" required></label><p class="edit-product-message" role="status"></p><button class="save-location-btn" type="submit">SAVE CHANGES</button>';
+    form.elements.name.value=product.name||"";
+    form.elements.stock.value=Number(product.stock)||0;
+    form.elements.price.value=product.price||"";
+    form.elements.warehouse.value=product.warehouse||"MAIN BRANCH";
+    categoryOrder.forEach(category=>{const option=document.createElement("option");option.value=category;option.textContent=category;form.elements.category.appendChild(option);});
+    form.elements.category.value=getCategory(product);
+    modal.appendChild(form);document.body.appendChild(modal);
+    form.querySelector(".close-edit-btn").onclick=()=>modal.remove();
+    form.addEventListener("submit",async event=>{
+        event.preventDefault();
+        const message=form.querySelector(".edit-product-message"),button=form.querySelector('button[type="submit"]');
+        button.disabled=true;button.textContent="SAVING...";
+        const updated={...product,name:form.elements.name.value.trim(),stock:Number(form.elements.stock.value)||0,price:form.elements.price.value.trim(),category:form.elements.category.value,warehouse:form.elements.warehouse.value.trim(),status:Number(form.elements.stock.value)>0?"AVAILABLE":"NOT AVAILABLE"};
+        try {
+            const {error}=await sharedDb.from("inventory_products").upsert(productRow(updated),{onConflict:"code"});
+            if(error)throw error;
+            Object.assign(product,updated);renderCategories();renderProducts();modal.remove();
+        } catch(error) {
+            message.textContent="Could not save changes: "+(error.message||"Please try again.");
+            button.disabled=false;button.textContent="SAVE CHANGES";
+        }
     });
 }
 
