@@ -1,5 +1,6 @@
 (() => {
   let allProducts = Object.values(products || {});
+  let activeCategory = "all";
   const $ = id => document.getElementById(id);
   const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const getLocations = p => {
@@ -15,14 +16,51 @@
     if (loc.position) parts.push("Position " + loc.position);
     return parts.join(" · ") || "Not Assigned";
   };
+  const categoryOf = p => {
+    const n = String(p.name || "").toUpperCase();
+    if (n.includes("ROOM SPRAY") || n.includes("ROOM SPTAY")) return "room-spray";
+    if (n.includes("BODY SPRAY") || (n.includes("SPRAY") && !n.includes("ROOM"))) return "body-spray";
+    if (n.includes("DHOKHUN") || n.includes("DHOOK") || n.includes("DHUK")) return "dhokun";
+    if (n.includes("MATTAR")) return "mattar";
+    if (n.includes("COLLECTION")) return "collections";
+    if (n.includes("BOX")) return "gift-boxes";
+    if (n.includes("PERFUME") || n.includes("OUD") || n.includes("MUSK") || n.includes("HINAN")) return "perfume";
+    return "perfume";
+  };
+  const categories = [
+    ["all","All Products",p=>true],
+    ["in-stock","In Stock",p=>(Number(p.stock)||0)>0],
+    ["out-of-stock","Out of Stock",p=>(Number(p.stock)||0)<=0],
+    ["perfume","Perfume",p=>categoryOf(p)==="perfume"],
+    ["body-spray","Body Spray",p=>categoryOf(p)==="body-spray"],
+    ["room-spray","Room Spray",p=>categoryOf(p)==="room-spray"],
+    ["dhokun","Dukhoon",p=>categoryOf(p)==="dhokun"],
+    ["mattar","Mattar",p=>categoryOf(p)==="mattar"],
+    ["collections","Collections",p=>categoryOf(p)==="collections"],
+    ["gift-boxes","Gift Boxes",p=>categoryOf(p)==="gift-boxes"],
+    ["storage-location","Storage Location",p=>getLocations(p).length>0]
+  ];
+  function renderCategories(){
+    const target=$("publicCategories");
+    target.innerHTML=categories.map(([key,label,test])=>{
+      const count=allProducts.filter(test).length;
+      return '<button type="button" class="public-category '+(activeCategory===key?'active':'')+'" data-category="'+key+'"><strong>'+label+'</strong><span>'+count+' items</span></button>';
+    }).join("");
+    target.querySelectorAll("[data-category]").forEach(button=>button.addEventListener("click",()=>{
+      activeCategory=button.dataset.category;
+      renderCategories();render();
+      $("publicResults").scrollIntoView({behavior:"smooth",block:"start"});
+    }));
+  }
   function render() {
     const q = $("publicSearch").value.trim().toLowerCase();
-    const filtered = allProducts.filter(p => !q || String(p.code).toLowerCase().includes(q) || String(p.name).toLowerCase().includes(q));
+    const selected=categories.find(c=>c[0]===activeCategory);
+    const filtered = allProducts.filter(p => selected[2](p) && (!q || String(p.code).toLowerCase().includes(q) || String(p.name).toLowerCase().includes(q)));
     $("publicProducts").textContent = allProducts.length.toLocaleString();
     $("publicStock").textContent = allProducts.reduce((sum,p)=>sum + Math.max(0,Number(p.stock)||0),0).toLocaleString();
     $("publicLow").textContent = allProducts.filter(p => (Number(p.stock)||0) <= 10).length.toLocaleString();
     $("publicCount").textContent = filtered.length + " products";
-    $("publicHeading").textContent = q ? "Search Results" : "All Products";
+    $("publicHeading").textContent = selected[1];
     $("publicResults").innerHTML = filtered.length ? filtered.map(p => {
       const stock = Number(p.stock)||0;
       const stockClass = stock <= 0 ? "out" : stock <= 10 ? "low" : "";
@@ -30,7 +68,8 @@
       const locationsHTML = locs.length
         ? locs.map(loc => '<div class="public-location">'+safe(locationText(loc))+'</div>').join("")
         : '<div class="public-location none">Not Assigned</div>';
-      return '<article class="public-product"><h3>'+safe(p.name)+'</h3><div class="public-code">ITEM CODE: '+safe(p.code)+'</div><div class="public-details"><div class="public-detail"><small>STOCK</small><strong class="public-stock '+stockClass+'">'+stock.toLocaleString()+' PCS</strong></div><div class="public-detail"><small>PRICE</small><strong>'+safe(p.price||"Not set")+'</strong></div><div class="public-detail"><small>WAREHOUSE</small><strong>'+safe(p.warehouse||"MAIN BRANCH")+'</strong></div><div class="public-detail"><small>STATUS</small><strong>'+safe(p.status|| (stock>0?"AVAILABLE":"NOT AVAILABLE"))+'</strong></div></div><div class="public-locations"><h4>STORAGE LOCATION</h4>'+locationsHTML+'</div></article>';
+      const photo = categoryOf(p)==="perfume" ? '<img class="public-product-photo" src="images/'+encodeURIComponent(p.code)+'.jpg" alt="'+safe(p.name)+'" loading="lazy" onerror="this.style.display=\'none\'">' : '';
+      return '<article class="public-product">'+photo+'<h3>'+safe(p.name)+'</h3><div class="public-code">ITEM CODE: '+safe(p.code)+'</div><div class="public-details"><div class="public-detail"><small>STOCK</small><strong class="public-stock '+stockClass+'">'+stock.toLocaleString()+' PCS</strong></div><div class="public-detail"><small>PRICE</small><strong>'+safe(p.price||"Not set")+'</strong></div><div class="public-detail"><small>WAREHOUSE</small><strong>'+safe(p.warehouse||"MAIN BRANCH")+'</strong></div><div class="public-detail"><small>STATUS</small><strong>'+safe(p.status|| (stock>0?"AVAILABLE":"NOT AVAILABLE"))+'</strong></div></div><div class="public-locations"><h4>STORAGE LOCATION</h4>'+locationsHTML+'</div></article>';
     }).join("") : '<div class="empty-state">No matching products found.</div>';
   }
   $("publicSearchButton").addEventListener("click",render);
@@ -41,7 +80,7 @@
     document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
     $("langEnglish").classList.toggle("active",lang==="en");$("langArabic").classList.toggle("active",lang==="ar");
     $("publicSearch").placeholder=lang==="ar"?"ابحث باسم المنتج أو رمز الصنف...":"Search product name or item code...";
-    render();
+    renderCategories();render();
   }
   async function loadSharedInventory() {
     try {
@@ -54,12 +93,12 @@
           code: row.code, name: row.name, stock: row.stock, price: row.price,
           warehouse: row.warehouse, status: row.status, locations: row.locations || []
         }));
-        render();
+        renderCategories();render();
       }
     } catch (error) {
       console.error("Shared inventory could not be loaded; showing published catalogue.", error);
     }
   }
-  render();
+  renderCategories();render();
   loadSharedInventory();
 })();
