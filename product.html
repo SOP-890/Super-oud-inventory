@@ -29,9 +29,10 @@
   <div class="logo"><img src="logo.png" alt="Super Oud logo"><h1>SUPER OUD</h1><div class="language-switch"><button type="button" id="langEnglish" class="lang-btn">English</button><button type="button" id="langArabic" class="lang-btn">العربية</button></div></div>
   <div id="result"></div>
 </div>
-<script src="products.js?v=20261217-14"></script>
+<script src="products.js?v=20261218-shared1"></script>
+<script src="supabase-config.js?v=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-
 const productTranslations = {
 "Item Code:":"رمز الصنف:","Stock:":"المخزون:","Price:":"السعر:","Warehouse:":"المستودع:","Status:":"الحالة:",
 "STORAGE LOCATION":"موقع التخزين","FLOOR":"الطابق","SIDE":"الجهة","RACK / SHELF":"الرف / الرف الفرعي",
@@ -46,55 +47,33 @@ function applyProductLanguage(){
 }
 document.getElementById("langEnglish").addEventListener("click",()=>{localStorage.setItem("superOudLanguage","en");location.reload();});
 document.getElementById("langArabic").addEventListener("click",()=>{localStorage.setItem("superOudLanguage","ar");location.reload();});
-
-const params = new URLSearchParams(window.location.search);
-const id = params.get("id");
-const result = document.getElementById("result");
-if (products[id]) {
-    const p = products[id];
-    try { const saved = JSON.parse(localStorage.getItem("superOudStockOverridesV1") || "{}"); if (Object.prototype.hasOwnProperty.call(saved, id)) p.stock = saved[id]; } catch(e) {}
-    const loc = p.location || {};
-    const floor = loc.floor || "Not Assigned";
-    const side = loc.side || "Not Assigned";
-    const rack = loc.rack || "Not Assigned";
-    result.innerHTML = `
-    <div class="card">
-        <img id="productImage" class="product-image" alt="${p.name}">
-        <h2>${p.name}</h2>
-        <div class="row"><b>Item Code:</b> ${p.code}</div>
-        <div class="row"><b>Stock:</b> ${p.stock} PCS</div>
-        <div class="row"><b>Price:</b> ${p.price}</div>
-        <div class="row"><b>Warehouse:</b> ${p.warehouse}</div>
-        <div class="row"><b>Status:</b> ${p.status}</div>
-        <div class="location-panel">
-          <h3>STORAGE LOCATION</h3>
-          <div class="location-grid">
-            <div class="location-cell"><small>FLOOR</small><strong>${floor}</strong></div>
-            <div class="location-cell"><small>SIDE</small><strong>${side}</strong></div>
-            <div class="location-cell"><small>RACK / SHELF</small><strong>${rack}</strong></div>
-          </div>
-        </div>
-        <div class="qr-box">
-            <h3>SCAN FOR PRODUCT DETAILS</h3>
-            <div id="qrcode"></div><br>
-            <button class="print-btn" onclick="window.print()">PRINT</button>
-        </div>
-    </div>`;
-    const image = document.getElementById("productImage");
-    const formats = ["jpg","png","jpeg","webp"];
-    let index = 0;
-    image.onerror = function() {
-        index++;
-        if (index < formats.length) image.src = id + "." + formats[index];
-        else image.style.display = "none";
-    };
-    image.src = id + "." + formats[index];
-    new QRCode(document.getElementById("qrcode"), {text:window.location.href,width:180,height:180});
-    applyProductLanguage();
-} else {
-    result.innerHTML = '<div class="card"><h2>Product Not Found</h2></div>';
-    applyProductLanguage();
+const id=new URLSearchParams(location.search).get("id");
+const result=document.getElementById("result");
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function showProduct(p){
+ if(!p){result.innerHTML='<div class="card"><h2>Product Not Found</h2></div>';applyProductLanguage();return;}
+ const locations=Array.isArray(p.locations)?p.locations:(p.location?[p.location]:[]);
+ const locationHtml=locations.length?locations.map(loc=>'<div class="location-cell"><small>RACK / FLOOR / SIDE</small><strong>Rack '+esc(loc.rack||"-")+' / Floor '+esc(loc.floor||"-")+' / '+esc(loc.side||"-")+(loc.position?' · Position '+esc(loc.position):'')+'</strong></div>').join(""):'<div class="location-cell"><strong>Not Assigned</strong></div>';
+ result.innerHTML='<div class="card"><img id="productImage" class="product-image" alt="'+esc(p.name)+'"><h2>'+esc(p.name)+'</h2><div class="row"><b>Item Code:</b> '+esc(p.code)+'</div><div class="row"><b>Stock:</b> '+esc(p.stock)+' PCS</div><div class="row"><b>Price:</b> '+esc(p.price)+'</div><div class="row"><b>Warehouse:</b> '+esc(p.warehouse||"MAIN BRANCH")+'</div><div class="row"><b>Status:</b> '+esc(p.status||"AVAILABLE")+'</div><div class="location-panel"><h3>STORAGE LOCATION</h3><div class="location-grid">'+locationHtml+'</div></div><div class="qr-box"><h3>SCAN FOR PRODUCT DETAILS</h3><div id="qrcode"></div><br><button class="print-btn" onclick="window.print()">PRINT</button></div></div>';
+ const image=document.getElementById("productImage");
+ if(p.image_url){image.onerror=()=>image.style.display="none";image.src=p.image_url;}
+ else {const formats=["jpg","png","jpeg","webp"];let index=0;image.onerror=()=>{index++;if(index<formats.length)image.src=id+"."+formats[index];else image.style.display="none";};image.src=id+"."+formats[index];}
+ new QRCode(document.getElementById("qrcode"),{text:location.href,width:180,height:180});
+ applyProductLanguage();
 }
+async function loadProduct(){
+ let p=products[id]||null;
+ try{
+  if(window.supabase&&window.SUPER_OUD_SUPABASE_URL&&window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY){
+   const db=window.supabase.createClient(window.SUPER_OUD_SUPABASE_URL,window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY);
+   const {data,error}=await db.from("inventory_products").select("*").eq("code",id).maybeSingle();
+   if(!error&&data)p={code:data.code,name:data.name,stock:data.stock,price:data.price,warehouse:data.warehouse,status:data.status,locations:data.locations||[],image_url:data.image_url||null};
+  }
+ }catch(error){console.warn("Using published product data:",error);}
+ if(p){try{const saved=JSON.parse(localStorage.getItem("superOudStockOverridesV1")||"{}");if(Object.prototype.hasOwnProperty.call(saved,id))p.stock=saved[id];}catch(e){}}
+ showProduct(p);
+}
+loadProduct();
 </script>
 </body>
 </html>
