@@ -673,35 +673,56 @@ async function loadAdminInventory() {
         if(seedError) throw seedError;
         currentProducts=initial.map(row=>({...row}));
     } else {
-        // Safety fallback: if the shared table unexpectedly reports zero stock
-        // for every item while the original catalogue has stock, keep the
-        // original stock visible instead of showing a misleading all-zero page.
-        const originalByCode = new Map(Object.values(products).map(p=>[String(p.code),p]));
-        const databaseStockTotal = data.reduce((sum,row)=>sum+Math.max(0,Number(row.stock)||0),0);
-        const originalStockTotal = Object.values(products).reduce((sum,p)=>sum+Math.max(0,Number(p.stock)||0),0);
+        // If Supabase contains rows but every stock value is zero, show the
+        // original catalogue stock as a read-only fallback. Never write this
+        // fallback back to Supabase.
+        const normalizeCode = value => String(value ?? "").replace(/\\D/g, "").padStart(6, "0");
+        const originalProducts = Object.values(products);
+        const originalByCode = new Map(originalProducts.map(p => [normalizeCode(p.code), p]));
+        const databaseStockTotal = data.reduce((sum, row) => sum + Math.max(0, Number(row.stock) || 0), 0);
+        const originalStockTotal = originalProducts.reduce((sum, p) => sum + Math.max(0, Number(p.stock) || 0), 0);
         const useOriginalStockFallback = databaseStockTotal === 0 && originalStockTotal > 0;
-        currentProducts=data.map(row=>{
-            const original=originalByCode.get(String(row.code));
+        const seenCodes = new Set();
+        currentProducts = data.map(row => {
+            const normalizedCode = normalizeCode(row.code);
+            const original = originalByCode.get(normalizedCode);
+            seenCodes.add(normalizedCode);
+            const stock = useOriginalStockFallback && original
+                ? Number(original.stock) || 0
+                : Number(row.stock) || 0;
             return {
-                code:row.code,
-                name:row.name || (original && original.name) || "",
-                stock:useOriginalStockFallback && original ? Number(original.stock)||0 : Number(row.stock)||0,
-                price:row.price || (original && original.price) || "",
-                warehouse:row.warehouse || (original && original.warehouse) || "MAIN BRANCH",
-                status:row.status || ((useOriginalStockFallback && original ? Number(original.stock) : Number(row.stock))>0?"AVAILABLE":"NOT AVAILABLE"),
-                category:row.category|| (original && original.category) || null,
-                image_url:row.image_url||null,
-                locations:row.locations||[]
+                code: row.code || (original && original.code) || "",
+                name: row.name || (original && original.name) || "",
+                stock,
+                price: row.price || (original && original.price) || "",
+                warehouse: row.warehouse || (original && original.warehouse) || "MAIN BRANCH",
+                status: stock > 0 ? "AVAILABLE" : "NOT AVAILABLE",
+                category: row.category || (original && original.category) || null,
+                image_url: row.image_url || null,
+                locations: Array.isArray(row.locations) && row.locations.length
+                    ? row.locations
+                    : (original ? (Array.isArray(original.locations) ? original.locations : (original.location && original.location.rack ? [original.location] : [])) : [])
             };
         });
-        if(useOriginalStockFallback){
-            console.warn("Shared inventory returned zero stock for every item. Displaying original catalogue stock as a temporary safety fallback; database values were not overwritten.");
-            const warning=document.createElement("div");
-            warning.id="inventoryDataWarning";
-            warning.textContent="NOTICE: Shared database returned 0 stock for all items. Original catalogue stock is being displayed temporarily. Database records have NOT been changed.";
-            warning.style.cssText="margin:12px 0;padding:12px 16px;border:1px solid #c58b32;border-radius:8px;background:#fff5df;color:#684510;font-weight:600;font-size:13px";
-            const dashboard=document.querySelector(".inventory-dashboard");
-            if(dashboard && !document.getElementById("inventoryDataWarning")) dashboard.insertAdjacentElement("afterend",warning);
+        // Keep any original catalogue item missing from the shared table visible
+        // during the all-zero fallback, without changing any database records.
+        if (useOriginalStockFallback) {
+            originalProducts.forEach(original => {
+                const key = normalizeCode(original.code);
+                if (!seenCodes.has(key)) {
+                    currentProducts.push({
+                        ...original,
+                        locations: Array.isArray(original.locations) ? original.locations : (original.location && original.location.rack ? [original.location] : [])
+                    });
+                }
+            });
+            console.warn("Supabase returned zero stock for all rows. Showing original catalogue stock temporarily; database was not changed.");
+            const warning = document.createElement("div");
+            warning.id = "inventoryDataWarning";
+            warning.textContent = "NOTICE: Shared database stock is zero for all items. Original catalogue stock is shown temporarily. Database records have NOT been changed.";
+            warning.style.cssText = "margin:12px 0;padding:12px 16px;border:1px solid #c58b32;border-radius:8px;background:#fff5df;color:#684510;font-weight:600;font-size:13px";
+            const dashboard = document.querySelector(".inventory-dashboard");
+            if (dashboard && !document.getElementById("inventoryDataWarning")) dashboard.insertAdjacentElement("afterend", warning);
         }
     }
     localStorage.removeItem(STOCK_OVERRIDES_KEY);
