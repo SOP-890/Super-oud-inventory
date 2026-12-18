@@ -527,9 +527,6 @@ document.querySelectorAll("[data-dashboard-filter]").forEach(card=>card.addEvent
  document.querySelector(".products-section").scrollIntoView({behavior:"smooth",block:"start"});
 }));
 
-initializeSharedInventory();
-
-
 /* Shared Supabase inventory + protected admin sign-in */
 let sharedDb = null;
 let sharedAdminUser = null;
@@ -607,3 +604,7 @@ async function initializeSharedInventory() {
         alert("Shared inventory setup error: "+error.message);
     }
 }
+
+initializeSharedInventory();
+
+
