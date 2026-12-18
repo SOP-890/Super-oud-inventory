@@ -305,16 +305,6 @@ function renderStorageLocations() {
             <p class="storage-save-note">Saved in this browser on this device only. For shared saving across devices, a secure online database connection is required.</p>
           </form>`;
         result.innerHTML = rackPanel + mapHtml + addForm;
-        const addRackForm=document.getElementById("addRackForm");
-        if(addRackForm)addRackForm.addEventListener("submit",async event=>{
-            event.preventDefault();
-            const rack=String(Number(addRackForm.elements.rack.value));
-            if(warehouseRacks.includes(rack)){alert("This rack already exists.");return;}
-            if(!sharedDb||!sharedAdminUser){alert("Admin sign-in required.");return;}
-            const {error}=await sharedDb.from("inventory_racks").insert({rack_number:Number(rack)});
-            if(error){alert("Could not add rack: "+error.message);return;}
-            warehouseRacks.push(rack);warehouseRacks.sort((a,b)=>Number(a)-Number(b));selectedRack=rack;renderStorageLocations();
-        });
         const form = document.getElementById("addLocationForm");
         const storageTypeSelect = form.elements.storageType;
         const sideField = form.querySelector(".side-field");
@@ -366,6 +356,16 @@ function renderStorageLocations() {
             });
         });
     }
+    const addRackForm=document.getElementById("addRackForm");
+    if(addRackForm)addRackForm.addEventListener("submit",async event=>{
+        event.preventDefault();
+        const rack=String(Number(addRackForm.elements.rack.value));
+        if(warehouseRacks.includes(rack)){alert("This rack already exists.");return;}
+        if(!sharedDb||!sharedAdminUser){alert("Admin sign-in required.");return;}
+        const {error}=await sharedDb.from("inventory_racks").insert({rack_number:Number(rack)});
+        if(error){alert("Could not add rack: "+error.message);return;}
+        warehouseRacks.push(rack);warehouseRacks.sort((a,b)=>Number(a)-Number(b));selectedRack=rack;renderStorageLocations();
+    });
     applyLanguage();
     result.querySelectorAll(".rack-button").forEach(button => {
         button.addEventListener("click", () => {
