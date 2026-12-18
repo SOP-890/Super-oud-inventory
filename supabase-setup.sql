@@ -23,8 +23,14 @@ create table if not exists public.inventory_stock_history (
   created_by uuid references auth.users(id)
 );
 
+-- Admin allow-list. Only user IDs added here may change inventory.
+create table if not exists public.inventory_admins (
+  user_id uuid primary key references auth.users(id) on delete cascade
+);
+
 alter table public.inventory_products enable row level security;
 alter table public.inventory_stock_history enable row level security;
+alter table public.inventory_admins enable row level security;
 
 drop policy if exists "Public can view inventory" on public.inventory_products;
 create policy "Public can view inventory"
@@ -32,30 +38,39 @@ on public.inventory_products for select
 to anon, authenticated using (true);
 
 drop policy if exists "Authenticated admins can insert inventory" on public.inventory_products;
-create policy "Authenticated admins can insert inventory"
-on public.inventory_products for insert
-to authenticated with check (true);
+create policy "Allow-listed admins can insert inventory"
+on public.inventory_products for insert to authenticated
+with check (exists (select 1 from public.inventory_admins a where a.user_id = auth.uid()));
 
 drop policy if exists "Authenticated admins can update inventory" on public.inventory_products;
-create policy "Authenticated admins can update inventory"
-on public.inventory_products for update
-to authenticated using (true) with check (true);
+create policy "Allow-listed admins can update inventory"
+on public.inventory_products for update to authenticated
+using (exists (select 1 from public.inventory_admins a where a.user_id = auth.uid()))
+with check (exists (select 1 from public.inventory_admins a where a.user_id = auth.uid()));
 
 drop policy if exists "Authenticated admins can delete inventory" on public.inventory_products;
-create policy "Authenticated admins can delete inventory"
-on public.inventory_products for delete
-to authenticated using (true);
+create policy "Allow-listed admins can delete inventory"
+on public.inventory_products for delete to authenticated
+using (exists (select 1 from public.inventory_admins a where a.user_id = auth.uid()));
 
 drop policy if exists "Admins can read stock history" on public.inventory_stock_history;
-create policy "Admins can read stock history"
-on public.inventory_stock_history for select
-to authenticated using (true);
+create policy "Allow-listed admins can read stock history"
+on public.inventory_stock_history for select to authenticated
+using (exists (select 1 from public.inventory_admins a where a.user_id = auth.uid()));
 
 drop policy if exists "Admins can add stock history" on public.inventory_stock_history;
-create policy "Admins can add stock history"
-on public.inventory_stock_history for insert
-to authenticated with check (true);
+create policy "Allow-listed admins can add stock history"
+on public.inventory_stock_history for insert to authenticated
+with check (exists (select 1 from public.inventory_admins a where a.user_id = auth.uid()));
+
+drop policy if exists "Admins can read own allow-list entry" on public.inventory_admins;
+create policy "Admins can read own allow-list entry"
+on public.inventory_admins for select to authenticated using (user_id = auth.uid());
 
 grant select on public.inventory_products to anon, authenticated;
 grant insert, update, delete on public.inventory_products to authenticated;
 grant select, insert on public.inventory_stock_history to authenticated;
+grant select on public.inventory_admins to authenticated;
+
+-- After creating the admin account in Authentication > Users, add that user's UUID:
+-- insert into public.inventory_admins (user_id) values ('PASTE-ADMIN-USER-UUID-HERE');
