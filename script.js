@@ -119,7 +119,8 @@ function imageCandidates(code) {
     return ["jpg","png","jpeg","webp"].map(ext => code + "." + ext);
 }
 
-function setProductImage(img, code) {
+function setProductImage(img, code, imageUrl) {
+    if (imageUrl) { img.onerror = function(){ img.style.display = "none"; }; img.src = imageUrl; return; }
     const sources = imageCandidates(code);
     let i = 0;
     img.onerror = function() {
@@ -397,7 +398,7 @@ function renderProducts(list) {
     title.textContent = activeCategory === "All" ? "All Products" : activeCategory;
     count.textContent = shown.length + (shown.length === 1 ? " product" : " products");
     result.innerHTML = shown.length ? shown.map(productCard).join("") : '<div class="empty-state">No products found.</div>';
-    result.querySelectorAll("img[data-product-image]").forEach(img => setProductImage(img, img.dataset.productImage));
+    result.querySelectorAll("img[data-product-image]").forEach(img => { const p=currentProducts.find(item=>item.code===img.dataset.productImage); setProductImage(img, img.dataset.productImage, p && p.image_url); });
     applyLanguage();
     result.querySelectorAll(".product-card").forEach(card => {
         const open = () => window.location.href = "product.html?id=" + encodeURIComponent(card.dataset.code);
@@ -532,7 +533,7 @@ let sharedDb = null;
 let sharedAdminUser = null;
 function productRow(p) {
     const locations = Array.isArray(p.locations) ? p.locations : (p.location && (p.location.rack || p.location.floor || p.location.side) ? [p.location] : []);
-    return {code:p.code,name:p.name,stock:Number(p.stock)||0,price:p.price||"",warehouse:p.warehouse||"MAIN BRANCH",status:p.status||"AVAILABLE",locations};
+    return {code:p.code,name:p.name,stock:Number(p.stock)||0,price:p.price||"",warehouse:p.warehouse||"MAIN BRANCH",status:p.status||"AVAILABLE",category:p.category||getCategory(p),image_url:p.image_url||null,locations};
 }
 async function syncProductToDatabase(product) {
     if (!sharedDb || !sharedAdminUser) return;
@@ -580,7 +581,7 @@ async function loadAdminInventory() {
         if(seedError) throw seedError;
         currentProducts=initial.map(row=>({...row}));
     } else {
-        currentProducts=data.map(row=>({code:row.code,name:row.name,stock:row.stock,price:row.price,warehouse:row.warehouse,status:row.status,locations:row.locations||[]}));
+        currentProducts=data.map(row=>({code:row.code,name:row.name,stock:row.stock,price:row.price,warehouse:row.warehouse,status:row.status,category:row.category||null,image_url:row.image_url||null,locations:row.locations||[]}));
     }
     localStorage.removeItem(STOCK_OVERRIDES_KEY);
     const {data:history,error:historyError}=await sharedDb.from("inventory_stock_history").select("*").order("date",{ascending:true});
@@ -593,6 +594,7 @@ async function loadAdminInventory() {
     signOut.style.cssText="position:fixed;right:14px;bottom:14px;z-index:1000;padding:10px 14px;background:#d7b34b;color:#17130a;border:0;border-radius:7px;font-weight:bold;cursor:pointer";
     signOut.onclick=async()=>{await sharedDb.auth.signOut();location.reload();};
     document.body.appendChild(signOut);
+    setupAddItemForm();
 }
 async function initializeSharedInventory() {
     try {
@@ -608,3 +610,47 @@ async function initializeSharedInventory() {
 initializeSharedInventory();
 
 
+
+function setupAddItemForm(){
+    const section=document.getElementById("addItemSection");
+    const form=document.getElementById("addItemForm");
+    if(!section||!form||form.dataset.ready==="1")return;
+    section.style.display="block"; form.dataset.ready="1";
+    const photo=form.elements.photo, preview=document.getElementById("addItemPreview"), message=document.getElementById("addItemMessage"), submit=document.getElementById("addItemSubmit");
+    photo.addEventListener("change",()=>{
+      const file=photo.files[0]; preview.innerHTML="";
+      if(!file){preview.textContent="Photo preview will appear here";return;}
+      if(!["image/jpeg","image/png","image/webp"].includes(file.type)){photo.value="";preview.textContent="Please choose JPG, PNG or WEBP.";return;}
+      if(file.size>5*1024*1024){photo.value="";preview.textContent="Photo must be 5 MB or smaller.";return;}
+      const img=document.createElement("img");img.alt="Product photo preview";img.src=URL.createObjectURL(file);preview.appendChild(img);
+    });
+    form.addEventListener("submit",async event=>{
+      event.preventDefault(); message.textContent="";
+      if(!sharedDb||!sharedAdminUser){message.textContent="Admin sign-in required.";return;}
+      const data=new FormData(form),code=String(data.get("code")).trim(),name=String(data.get("name")).trim(),file=photo.files[0];
+      const rack=String(data.get("rack")||"").trim(),floor=String(data.get("floor")||"").trim(),side=String(data.get("side")||"").trim();
+      if(currentProducts.some(p=>p.code.toLowerCase()===code.toLowerCase())){message.textContent="This Item Code already exists.";return;}
+      if((rack||floor||side)&&!(rack&&floor&&side)){message.textContent="For a storage location, enter Rack, Floor and Side together.";return;}
+      if(!file){message.textContent="Please select a product photo.";return;}
+      submit.disabled=true;submit.textContent="SAVING...";
+      let uploadedPath=null;
+      try{
+        const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+        const path=code+"."+ext;
+        const {error:uploadError}=await sharedDb.storage.from("product-images").upload(path,file,{upsert:false,contentType:file.type});
+        if(uploadError)throw uploadError;
+        uploadedPath=path;
+        const {data:publicData}=sharedDb.storage.from("product-images").getPublicUrl(path);
+        const locations=rack?[{rack,floor,side}]:[];
+        const product={code,name,stock:Number(data.get("stock"))||0,price:String(data.get("price")).trim(),warehouse:String(data.get("warehouse")).trim()||"MAIN BRANCH",status:(Number(data.get("stock"))||0)>0?"AVAILABLE":"NOT AVAILABLE",category:String(data.get("category")),image_url:publicData.publicUrl,locations};
+        const {error:insertError}=await sharedDb.from("inventory_products").insert(productRow(product));
+        if(insertError)throw insertError;
+        currentProducts.push(product);currentProducts.sort((a,b)=>a.code.localeCompare(b.code));
+        if(rack){const saved=readSavedLocations();saved[code]=locations;writeSavedLocations(saved);}
+        renderCategories();renderProducts();form.reset();form.elements.warehouse.value="MAIN BRANCH";preview.textContent="Photo preview will appear here";message.textContent="Item added successfully. It is now available on the Public Website.";
+      }catch(error){
+        if(uploadedPath)await sharedDb.storage.from("product-images").remove([uploadedPath]);
+        message.textContent="Could not add item: "+(error.message||"Please try again.");
+      }finally{submit.disabled=false;submit.textContent="SAVE NEW ITEM";}
+    });
+}
