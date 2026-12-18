@@ -68,7 +68,7 @@
       const locationsHTML = locs.length
         ? locs.map(loc => '<div class="public-location">'+safe(locationText(loc))+'</div>').join("")
         : '<div class="public-location none">Not Assigned</div>';
-      const photo = categoryOf(p)==="perfume" ? '<img class="public-product-photo" src="images/'+encodeURIComponent(p.code)+'.jpg" alt="'+safe(p.name)+'" loading="lazy" onerror="this.style.display=\'none\'">' : '';
+      const photo = categoryOf(p)==="perfume" ? '<img class="public-product-photo" src="'+encodeURIComponent(p.code)+'.jpg" alt="'+safe(p.name)+'" loading="lazy" onerror="if(!this.dataset.png){this.dataset.png=\'1\';this.src=\''+encodeURIComponent(p.code)+'.png\';}else{this.style.display=\'none\';}">' : '';
       return '<article class="public-product">'+photo+'<h3>'+safe(p.name)+'</h3><div class="public-code">ITEM CODE: '+safe(p.code)+'</div><div class="public-details"><div class="public-detail"><small>STOCK</small><strong class="public-stock '+stockClass+'">'+stock.toLocaleString()+' PCS</strong></div><div class="public-detail"><small>PRICE</small><strong>'+safe(p.price||"Not set")+'</strong></div><div class="public-detail"><small>WAREHOUSE</small><strong>'+safe(p.warehouse||"MAIN BRANCH")+'</strong></div><div class="public-detail"><small>STATUS</small><strong>'+safe(p.status|| (stock>0?"AVAILABLE":"NOT AVAILABLE"))+'</strong></div></div><div class="public-locations"><h4>STORAGE LOCATION</h4>'+locationsHTML+'</div></article>';
     }).join("") : '<div class="empty-state">No matching products found.</div>';
   }
