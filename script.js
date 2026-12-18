@@ -673,7 +673,36 @@ async function loadAdminInventory() {
         if(seedError) throw seedError;
         currentProducts=initial.map(row=>({...row}));
     } else {
-        currentProducts=data.map(row=>({code:row.code,name:row.name,stock:row.stock,price:row.price,warehouse:row.warehouse,status:row.status,category:row.category||null,image_url:row.image_url||null,locations:row.locations||[]}));
+        // Safety fallback: if the shared table unexpectedly reports zero stock
+        // for every item while the original catalogue has stock, keep the
+        // original stock visible instead of showing a misleading all-zero page.
+        const originalByCode = new Map(Object.values(products).map(p=>[String(p.code),p]));
+        const databaseStockTotal = data.reduce((sum,row)=>sum+Math.max(0,Number(row.stock)||0),0);
+        const originalStockTotal = Object.values(products).reduce((sum,p)=>sum+Math.max(0,Number(p.stock)||0),0);
+        const useOriginalStockFallback = databaseStockTotal === 0 && originalStockTotal > 0;
+        currentProducts=data.map(row=>{
+            const original=originalByCode.get(String(row.code));
+            return {
+                code:row.code,
+                name:row.name || (original && original.name) || "",
+                stock:useOriginalStockFallback && original ? Number(original.stock)||0 : Number(row.stock)||0,
+                price:row.price || (original && original.price) || "",
+                warehouse:row.warehouse || (original && original.warehouse) || "MAIN BRANCH",
+                status:row.status || ((useOriginalStockFallback && original ? Number(original.stock) : Number(row.stock))>0?"AVAILABLE":"NOT AVAILABLE"),
+                category:row.category|| (original && original.category) || null,
+                image_url:row.image_url||null,
+                locations:row.locations||[]
+            };
+        });
+        if(useOriginalStockFallback){
+            console.warn("Shared inventory returned zero stock for every item. Displaying original catalogue stock as a temporary safety fallback; database values were not overwritten.");
+            const warning=document.createElement("div");
+            warning.id="inventoryDataWarning";
+            warning.textContent="NOTICE: Shared database returned 0 stock for all items. Original catalogue stock is being displayed temporarily. Database records have NOT been changed.";
+            warning.style.cssText="margin:12px 0;padding:12px 16px;border:1px solid #c58b32;border-radius:8px;background:#fff5df;color:#684510;font-weight:600;font-size:13px";
+            const dashboard=document.querySelector(".inventory-dashboard");
+            if(dashboard && !document.getElementById("inventoryDataWarning")) dashboard.insertAdjacentElement("afterend",warning);
+        }
     }
     localStorage.removeItem(STOCK_OVERRIDES_KEY);
     const {data:rackRows,error:rackError}=await sharedDb.from("inventory_racks").select("rack_number").order("rack_number");
