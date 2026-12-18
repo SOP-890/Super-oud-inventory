@@ -195,9 +195,13 @@ function renderCategories() {
             if (btn.dataset.adminAction === "add-item") {
                 const addSection = document.getElementById("addItemSection");
                 if (addSection) {
-                    addSection.scrollIntoView({behavior:"smooth",block:"start"});
-                    const firstField = addSection.querySelector('input[name="code"]');
-                    if (firstField) firstField.focus({preventScroll:true});
+                    const isHidden = addSection.style.display === "none" || getComputedStyle(addSection).display === "none";
+                    addSection.style.display = isHidden ? "block" : "none";
+                    if (isHidden) {
+                        addSection.scrollIntoView({behavior:"smooth",block:"start"});
+                        const firstField = addSection.querySelector('input[name="code"]');
+                        if (firstField) firstField.focus({preventScroll:true});
+                    }
                 }
                 return;
             }
