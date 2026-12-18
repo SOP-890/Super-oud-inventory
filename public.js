@@ -1,6 +1,7 @@
 (() => {
   let allProducts = Object.values(products || {});
   let activeCategory = "all";
+  let publicRackNumbers = Array.from({length:10},(_,i)=>String(i+1));
   const $ = id => document.getElementById(id);
   const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const getLocations = p => {
@@ -56,7 +57,7 @@
   }
   let activePublicRack = "";
   function renderPublicStorageMap(q=""){
-    const rackNumbers=Array.from({length:10},(_,i)=>String(i+1));
+    const rackNumbers=publicRackNumbers.slice();
     const rackItems=rackNumbers.map(rack=>({rack,items:allProducts.filter(p=>getLocations(p).some(loc=>String(loc.rack||"").trim()===rack))}));
     const rackPanel='<div class="rack-selector"><div class="rack-selector-title">SELECT RACK</div><div class="rack-grid">'+rackItems.map(({rack,items})=>'<button type="button" class="rack-button '+(activePublicRack===rack?'active':'')+'" data-public-rack="'+rack+'"><strong>RACK '+rack+'</strong><span>'+items.length+' '+(items.length===1?'ITEM':'ITEMS')+' ASSIGNED</span></button>').join("")+'</div></div>';
     if(!activePublicRack){
@@ -89,7 +90,7 @@
     $("publicProducts").textContent = allProducts.length.toLocaleString();
     $("publicStock").textContent = allProducts.reduce((sum,p)=>sum + Math.max(0,Number(p.stock)||0),0).toLocaleString();
     $("publicLow").textContent = allProducts.filter(p => (Number(p.stock)||0) <= 10).length.toLocaleString();
-    $("publicCount").textContent = activeCategory==="storage-location" ? (activePublicRack ? "Rack "+activePublicRack+" · 4 floors" : "10 racks") : filtered.length + " products";
+    $("publicCount").textContent = activeCategory==="storage-location" ? (activePublicRack ? "Rack "+activePublicRack+" · 4 floors" : publicRackNumbers.length+" racks") : filtered.length + " products";
     $("publicHeading").textContent = selected[1];
     if(activeCategory==="storage-location"){renderPublicStorageMap(q);return;}
     $("publicResults").innerHTML = filtered.length ? filtered.map(p => {
@@ -119,6 +120,8 @@
       const client = window.supabase.createClient(window.SUPER_OUD_SUPABASE_URL, window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY);
       const { data, error } = await client.from("inventory_products").select("*").order("code");
       if (error) throw error;
+      const {data:racks}=await client.from("inventory_racks").select("rack_number").order("rack_number");
+      if(Array.isArray(racks)&&racks.length) publicRackNumbers=Array.from(new Set([...Array.from({length:10},(_,i)=>String(i+1)),...racks.map(row=>String(row.rack_number))])).sort((a,b)=>Number(a)-Number(b));
       if (Array.isArray(data) && data.length) {
         allProducts = data.map(row => ({
           code: row.code, name: row.name, stock: row.stock, price: row.price,
