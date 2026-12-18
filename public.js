@@ -4,6 +4,50 @@
   let publicRackNumbers = Array.from({length:10},(_,i)=>String(i+1));
   const $ = id => document.getElementById(id);
   const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+
+  let currentLanguage = localStorage.getItem("superOudPublicLanguage") || "en";
+  const publicTranslations = {
+    "SUPER OUD PERFUMES":"عطور سوبر عود","INVENTORY":"المخزون","Product stock details and storage locations":"تفاصيل مخزون المنتجات ومواقع التخزين",
+    "Search":"بحث","TOTAL PRODUCTS":"إجمالي المنتجات","TOTAL STOCK (PCS)":"إجمالي المخزون (قطعة)","LOW / OUT OF STOCK":"مخزون منخفض / نفد المخزون",
+    "EXPLORE":"استكشف","Product Categories":"فئات المنتجات","VIEW ONLY":"عرض فقط","All Products":"كل المنتجات",
+    "In Stock":"متوفر في المخزون","Out of Stock":"غير متوفر","Perfume":"عطر","Body Spray":"بخاخ للجسم",
+    "Room Spray":"معطر الغرف","Dukhoon":"دخون","Mattar":"مطر","Collections":"المجموعات","Gift Boxes":"علب الهدايا",
+    "Storage Location":"موقع التخزين","STORAGE LOCATION":"موقع التخزين","STOCK":"المخزون","PRICE":"السعر","WAREHOUSE":"المستودع","STATUS":"الحالة",
+    "ITEM CODE:":"رمز الصنف:","AVAILABLE":"متوفر","NOT AVAILABLE":"غير متوفر","Not Assigned":"غير محدد","Not set":"غير محدد",
+    "SELECT RACK":"اختر الرف","Choose a rack to view its 4 floors, Left and Right sides, occupied positions and available spaces.":"اختر رفاً لعرض الطوابق الأربعة والجهتين اليمنى واليسرى والأماكن المشغولة والفارغة.",
+    "LEFT":"يسار","RIGHT":"يمين","FULL":"كامل","OCCUPIED":"مشغول","EMPTY":"فارغ","FLOOR":"الطابق",
+    "FULL FLOOR — ENTIRE FLOOR OCCUPIED":"الطابق ممتلئ بالكامل","No item recorded here":"لا يوجد صنف مسجل هنا",
+    "No matching products found.":"لم يتم العثور على منتجات.","Public Inventory · Read Only":"المخزون العام · للعرض فقط"
+  };
+  function translatePublicText(value) {
+    const trimmed=value.trim();
+    if(!trimmed) return value;
+    let translated=publicTranslations[trimmed];
+    if(!translated) {
+      const patterns=[
+        [/^RACK (\\d+)$/i,"الرف $1"],[/^RACK (\\d+) STORAGE MAP$/i,"خريطة تخزين الرف $1"],
+        [/^FLOOR (\\d+)(.*)$/i,"الطابق $1$2"],[/^(\\d+) ITEMS ASSIGNED$/i,"$1 أصناف مسجلة"],
+        [/^(\\d+) ITEM ASSIGNED$/i,"$1 صنف مسجل"],[/^(\\d+) products$/i,"$1 منتجات"],
+        [/^(\\d+) product$/i,"$1 منتج"],[/^(\\d+) PCS$/i,"$1 قطعة"]
+      ];
+      for(const [pattern,replacement] of patterns) if(pattern.test(trimmed)){translated=trimmed.replace(pattern,replacement);break;}
+    }
+    return translated ? value.replace(trimmed,translated) : value;
+  }
+  function applyPublicLanguage() {
+    document.documentElement.lang=currentLanguage;
+    document.documentElement.dir=currentLanguage==="ar"?"rtl":"ltr";
+    document.body.dir=currentLanguage==="ar"?"rtl":"ltr";
+    document.querySelectorAll("body *").forEach(el=>{
+      if(el.children.length===0 && el.tagName!=="SCRIPT" && el.tagName!=="STYLE") {
+        for(const node of el.childNodes) if(node.nodeType===Node.TEXT_NODE) node.nodeValue=translatePublicText(node.nodeValue);
+      }
+    });
+    const search=$("publicSearch");
+    if(search) search.placeholder=currentLanguage==="ar"?"ابحث باسم المنتج أو رمز الصنف...":"Search product name or item code...";
+    $("langEnglish").classList.toggle("active",currentLanguage==="en");
+    $("langArabic").classList.toggle("active",currentLanguage==="ar");
+  }
   const getLocations = p => {
     if (Array.isArray(p.locations) && p.locations.length) return p.locations;
     if (p.location && (p.location.rack || p.location.floor || p.location.side)) return [p.location];
@@ -48,6 +92,7 @@
       const count=allProducts.filter(test).length;
       return '<button type="button" class="public-category '+(activeCategory===key?'active':'')+'" data-category="'+key+'"><strong>'+label+'</strong><span>'+count+' items</span></button>';
     }).join("");
+    applyPublicLanguage();
     target.querySelectorAll("[data-category]").forEach(button=>button.addEventListener("click",()=>{
       activeCategory=button.dataset.category;
       if(activeCategory!=="storage-location") activePublicRack="";
@@ -62,6 +107,7 @@
     const rackPanel='<div class="rack-selector"><div class="rack-selector-title">SELECT RACK</div><div class="rack-grid">'+rackItems.map(({rack,items})=>'<button type="button" class="rack-button '+(activePublicRack===rack?'active':'')+'" data-public-rack="'+rack+'"><strong>RACK '+rack+'</strong><span>'+items.length+' '+(items.length===1?'ITEM':'ITEMS')+' ASSIGNED</span></button>').join("")+'</div></div>';
     if(!activePublicRack){
       $("publicResults").innerHTML=rackPanel+'<div class="rack-hint">Choose a rack to view its 4 floors, Left and Right sides, occupied positions and available spaces.</div>';
+      applyPublicLanguage();
     } else {
       const floors=[4,3,2,1];
       const entriesFor=(floor,side)=>{
@@ -80,6 +126,7 @@
         return '<section class="warehouse-floor"><h3>FLOOR '+floor+(floor===4?' <small>· TOP LEVEL</small>':'')+'</h3>'+(full.length?'<div class="full-floor-slot"><strong>FULL FLOOR — ENTIRE FLOOR OCCUPIED</strong>'+full.map(slot).join("")+'</div>':'<div class="rack-sides">'+sideHtml("Left")+sideHtml("Right")+'</div>')+'</section>';
       }).join("");
       $("publicResults").innerHTML=rackPanel+'<div class="warehouse-map">'+map+'</div>';
+      applyPublicLanguage();
     }
     $("publicResults").querySelectorAll("[data-public-rack]").forEach(btn=>btn.addEventListener("click",()=>{activePublicRack=btn.dataset.publicRack;renderPublicStorageMap(q);}));
   }
@@ -103,16 +150,15 @@
       const photo = p.image_url ? '<img class="public-product-photo" src="'+safe(p.image_url)+'" alt="'+safe(p.name)+'" loading="lazy">' : '<img class="public-product-photo" src="'+encodeURIComponent(p.code)+'.jpg" alt="'+safe(p.name)+'" loading="lazy" onerror="if(!this.dataset.png){this.dataset.png=\'1\';this.src=\''+encodeURIComponent(p.code)+'.png\';}else if(!this.dataset.webp){this.dataset.webp=\'1\';this.src=\''+encodeURIComponent(p.code)+'.webp\';}else{this.style.display=\'none\';}">';
       return '<article class="public-product">'+photo+'<h3>'+safe(p.name)+'</h3><div class="public-code">ITEM CODE: '+safe(p.code)+'</div><div class="public-details"><div class="public-detail"><small>STOCK</small><strong class="public-stock '+stockClass+'">'+stock.toLocaleString()+' PCS</strong></div><div class="public-detail"><small>PRICE</small><strong>'+safe(p.price||"Not set")+'</strong></div><div class="public-detail"><small>WAREHOUSE</small><strong>'+safe(p.warehouse||"MAIN BRANCH")+'</strong></div><div class="public-detail"><small>STATUS</small><strong>'+safe(p.status|| (stock>0?"AVAILABLE":"NOT AVAILABLE"))+'</strong></div></div><div class="public-locations"><h4>STORAGE LOCATION</h4>'+locationsHTML+'</div></article>';
     }).join("") : '<div class="empty-state">No matching products found.</div>';
+    applyPublicLanguage();
   }
   $("publicSearchButton").addEventListener("click",render);
   $("publicSearch").addEventListener("input",render);
   $("langEnglish").addEventListener("click",()=>setLanguage("en"));
   $("langArabic").addEventListener("click",()=>setLanguage("ar"));
   function setLanguage(lang){
-    document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
-    $("langEnglish").classList.toggle("active",lang==="en");$("langArabic").classList.toggle("active",lang==="ar");
-    $("publicSearch").placeholder=lang==="ar"?"ابحث باسم المنتج أو رمز الصنف...":"Search product name or item code...";
-    renderCategories();render();
+    currentLanguage=lang;localStorage.setItem("superOudPublicLanguage",lang);
+    renderCategories();render();applyPublicLanguage();
   }
   async function loadSharedInventory() {
     try {
@@ -133,6 +179,6 @@
       console.error("Shared inventory could not be loaded; showing published catalogue.", error);
     }
   }
-  renderCategories();render();
+  renderCategories();render();applyPublicLanguage();
   loadSharedInventory();
 })();
