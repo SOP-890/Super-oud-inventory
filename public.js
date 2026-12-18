@@ -1,5 +1,5 @@
 (() => {
-  const allProducts = Object.values(products || {});
+  let allProducts = Object.values(products || {});
   const $ = id => document.getElementById(id);
   const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const getLocations = p => {
@@ -43,5 +43,23 @@
     $("publicSearch").placeholder=lang==="ar"?"ابحث باسم المنتج أو رمز الصنف...":"Search product name or item code...";
     render();
   }
+  async function loadSharedInventory() {
+    try {
+      if (!window.supabase || !window.SUPER_OUD_SUPABASE_URL || !window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY) return;
+      const client = window.supabase.createClient(window.SUPER_OUD_SUPABASE_URL, window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY);
+      const { data, error } = await client.from("inventory_products").select("*").order("code");
+      if (error) throw error;
+      if (Array.isArray(data) && data.length) {
+        allProducts = data.map(row => ({
+          code: row.code, name: row.name, stock: row.stock, price: row.price,
+          warehouse: row.warehouse, status: row.status, locations: row.locations || []
+        }));
+        render();
+      }
+    } catch (error) {
+      console.error("Shared inventory could not be loaded; showing published catalogue.", error);
+    }
+  }
   render();
+  loadSharedInventory();
 })();
