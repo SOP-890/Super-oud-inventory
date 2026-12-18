@@ -188,9 +188,19 @@ function renderCategories() {
         <button class="category-btn ${activeCategory === c ? "active" : ""}" data-category="${c}">
           <strong>${c}</strong><span>${counts[c]} items</span>
         </button>`).join("")}
+      ${sharedAdminUser ? `<button type="button" class="category-btn admin-tools-category" data-admin-action="add-item"><strong>＋ ADD NEW ITEM</strong><span>Create a product with photo and storage location</span></button>` : ""}
     `;
     holder.querySelectorAll(".category-btn").forEach(btn => {
         btn.addEventListener("click", () => {
+            if (btn.dataset.adminAction === "add-item") {
+                const addSection = document.getElementById("addItemSection");
+                if (addSection) {
+                    addSection.scrollIntoView({behavior:"smooth",block:"start"});
+                    const firstField = addSection.querySelector('input[name="code"]');
+                    if (firstField) firstField.focus({preventScroll:true});
+                }
+                return;
+            }
             activeCategory = btn.dataset.category;
             if (activeCategory === "Storage Location") selectedRack = null;
             document.getElementById("search").value = "";
