@@ -84,7 +84,7 @@ async function exportInventoryToExcel() {
                         const response = await fetch(src);
                         if (!response.ok) continue;
                         const blob = await response.blob();
-                        if (!/^image\\/(png|jpeg|jpg)$/i.test(blob.type)) continue;
+                        if (!/^image\/(png|jpeg|jpg)$/i.test(blob.type)) continue;
                         const dataUrl = await new Promise((resolve,reject)=>{
                             const reader = new FileReader();
                             reader.onload = () => resolve(reader.result);
