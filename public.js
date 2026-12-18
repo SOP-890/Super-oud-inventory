@@ -17,6 +17,7 @@
     return parts.join(" · ") || "Not Assigned";
   };
   const categoryOf = p => {
+    if (p.category) { const map={"Perfume":"perfume","Body Spray":"body-spray","Room Spray":"room-spray","Dukhoon":"dhokun","Mattar":"mattar","Collections":"collections","Gift Boxes":"gift-boxes"}; if(map[p.category]) return map[p.category]; }
     const n = String(p.name || "").toUpperCase();
     if (n.includes("ROOM SPRAY") || n.includes("ROOM SPTAY")) return "room-spray";
     if (n.includes("BODY SPRAY") || (n.includes("SPRAY") && !n.includes("ROOM"))) return "body-spray";
@@ -121,7 +122,7 @@
       if (Array.isArray(data) && data.length) {
         allProducts = data.map(row => ({
           code: row.code, name: row.name, stock: row.stock, price: row.price,
-          warehouse: row.warehouse, status: row.status, locations: row.locations || []
+          warehouse: row.warehouse, status: row.status, category: row.category || null, image_url: row.image_url || null, locations: row.locations || []
         }));
         renderCategories();render();
       }
