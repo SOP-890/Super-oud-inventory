@@ -29,6 +29,8 @@ function setProductLocations(code, locations) {
     const saved = readSavedLocations();
     saved[code] = locations;
     writeSavedLocations(saved);
+    const product = currentProducts.find(p => p.code === code);
+    if (product) { product.locations = locations; delete product.location; syncProductToDatabase(product); }
 }
 
 
@@ -376,9 +378,12 @@ function renderStockHistory(){
  const form=document.getElementById("stockChangeForm"),current=document.getElementById("currentStockValue");
  const update=()=>{const p=currentProducts.find(x=>x.code===form.elements.code.value);current.textContent=p?Number(p.stock)+" PCS":"—"};
  form.elements.code.addEventListener("change",update);
- form.addEventListener("submit",event=>{event.preventDefault();const p=currentProducts.find(x=>x.code===form.elements.code.value),qty=Number(form.elements.newStock.value),reason=form.elements.reason.value;if(!p||!Number.isInteger(qty)||qty<0||!reason)return;const old=Number(p.stock)||0;if(qty===old){alert("New stock is the same as current stock. No change was recorded.");return}
- const rows=readStockHistory();rows.push({date:new Date().toLocaleString(),code:p.code,name:p.name,oldStock:old,newStock:qty,change:qty-old,reason});localStorage.setItem(STOCK_HISTORY_KEY,JSON.stringify(rows));
- const saved=readStockOverrides();saved[p.code]=qty;localStorage.setItem(STOCK_OVERRIDES_KEY,JSON.stringify(saved));p.stock=qty;renderCategories();renderStockHistory();
+ form.addEventListener("submit",async event=>{event.preventDefault();const p=currentProducts.find(x=>x.code===form.elements.code.value),qty=Number(form.elements.newStock.value),reason=form.elements.reason.value;if(!p||!Number.isInteger(qty)||qty<0||!reason)return;const old=Number(p.stock)||0;if(qty===old){alert("New stock is the same as current stock. No change was recorded.");return}
+ const entry={date:new Date().toISOString(),code:p.code,name:p.name,oldStock:old,newStock:qty,change:qty-old,reason};
+ const rows=readStockHistory();rows.push(entry);localStorage.setItem(STOCK_HISTORY_KEY,JSON.stringify(rows));
+ const saved=readStockOverrides();saved[p.code]=qty;localStorage.setItem(STOCK_OVERRIDES_KEY,JSON.stringify(saved));p.stock=qty;
+ try { await saveStockChangeToDatabase(p,entry); renderCategories();renderStockHistory(); }
+ catch(error){p.stock=old;alert("Could not save to the shared database: "+error.message);}
  });applyLanguage();
 }
 
@@ -522,6 +527,83 @@ document.querySelectorAll("[data-dashboard-filter]").forEach(card=>card.addEvent
  document.querySelector(".products-section").scrollIntoView({behavior:"smooth",block:"start"});
 }));
 
-renderCategories();
-renderProducts();
-applyLanguage();
+initializeSharedInventory();
+
+
+/* Shared Supabase inventory + protected admin sign-in */
+let sharedDb = null;
+let sharedAdminUser = null;
+function productRow(p) {
+    const locations = Array.isArray(p.locations) ? p.locations : (p.location && (p.location.rack || p.location.floor || p.location.side) ? [p.location] : []);
+    return {code:p.code,name:p.name,stock:Number(p.stock)||0,price:p.price||"",warehouse:p.warehouse||"MAIN BRANCH",status:p.status||"AVAILABLE",locations};
+}
+async function syncProductToDatabase(product) {
+    if (!sharedDb || !sharedAdminUser) return;
+    const {error} = await sharedDb.from("inventory_products").upsert(productRow(product),{onConflict:"code"});
+    if (error) { alert("Could not save storage location: "+error.message); throw error; }
+}
+async function saveStockChangeToDatabase(product, entry) {
+    if (!sharedDb || !sharedAdminUser) throw new Error("Admin is not signed in.");
+    const {error: productError} = await sharedDb.from("inventory_products").upsert(productRow(product),{onConflict:"code"});
+    if (productError) throw productError;
+    const {error: historyError} = await sharedDb.from("inventory_stock_history").insert({
+        code:entry.code,name:entry.name,old_stock:entry.oldStock,new_stock:entry.newStock,
+        change:entry.change,reason:entry.reason,created_by:sharedAdminUser.id
+    });
+    if (historyError) throw historyError;
+}
+function showAdminLogin() {
+    const overlay=document.createElement("div");
+    overlay.id="adminLoginOverlay";
+    overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.94);display:grid;place-items:center;padding:20px";
+    overlay.innerHTML='<form id="adminLoginForm" style="width:min(420px,100%);background:#17150f;border:1px solid #b99a48;border-radius:16px;padding:28px;color:#f5edda"><h2 style="color:#d7b34b;margin:0 0 8px">SUPER OUD · ADMIN LOGIN</h2><p style="color:#b8ae98;margin:0 0 20px">Sign in to manage shared inventory.</p><label style="display:block;margin:12px 0 6px">Email</label><input name="email" type="email" required autocomplete="username" style="width:100%;padding:12px;border-radius:7px;border:1px solid #76653a;background:#0c0c0b;color:white"><label style="display:block;margin:12px 0 6px">Password</label><input name="password" type="password" required autocomplete="current-password" style="width:100%;padding:12px;border-radius:7px;border:1px solid #76653a;background:#0c0c0b;color:white"><button type="submit" style="width:100%;margin-top:18px;padding:13px;background:#d7b34b;color:#17130a;border:0;border-radius:7px;font-weight:bold;cursor:pointer">SIGN IN</button><p id="adminLoginMessage" style="color:#ffb0a6;min-height:20px;margin:12px 0 0"></p></form>';
+    document.body.appendChild(overlay);
+    document.getElementById("adminLoginForm").addEventListener("submit",async event=>{
+        event.preventDefault();
+        const form=event.currentTarget, message=document.getElementById("adminLoginMessage"),button=form.querySelector("button");
+        button.disabled=true;button.textContent="PLEASE WAIT...";message.textContent="";
+        const {data,error}=await sharedDb.auth.signInWithPassword({email:form.elements.email.value.trim(),password:form.elements.password.value});
+        if(error){message.textContent=error.message;button.disabled=false;button.textContent="SIGN IN";return;}
+        const user=data.user;
+        const {data:adminRows,error:adminError}=await sharedDb.from("inventory_admins").select("user_id").eq("user_id",user.id);
+        if(adminError || !adminRows || !adminRows.length){
+            await sharedDb.auth.signOut();message.textContent="This account is not approved as an inventory admin.";button.disabled=false;button.textContent="SIGN IN";return;
+        }
+        sharedAdminUser=user;
+        try { await loadAdminInventory(); overlay.remove(); }
+        catch(loadError){await sharedDb.auth.signOut();sharedAdminUser=null;message.textContent=loadError.message;button.disabled=false;button.textContent="SIGN IN";}
+    });
+}
+async function loadAdminInventory() {
+    const {data,error}=await sharedDb.from("inventory_products").select("*").order("code");
+    if(error) throw error;
+    if(!data || !data.length){
+        const initial=Object.values(products).map(productRow);
+        const {error:seedError}=await sharedDb.from("inventory_products").upsert(initial,{onConflict:"code"});
+        if(seedError) throw seedError;
+        currentProducts=initial.map(row=>({...row}));
+    } else {
+        currentProducts=data.map(row=>({code:row.code,name:row.name,stock:row.stock,price:row.price,warehouse:row.warehouse,status:row.status,locations:row.locations||[]}));
+    }
+    localStorage.removeItem(STOCK_OVERRIDES_KEY);
+    const {data:history,error:historyError}=await sharedDb.from("inventory_stock_history").select("*").order("date",{ascending:true});
+    if(!historyError && Array.isArray(history)){
+        localStorage.setItem(STOCK_HISTORY_KEY,JSON.stringify(history.map(row=>({date:new Date(row.date).toLocaleString(),code:row.code,name:row.name,oldStock:row.old_stock,newStock:row.new_stock,change:row.change,reason:row.reason}))));
+    }
+    renderCategories();renderProducts();applyLanguage();
+    const signOut=document.createElement("button");
+    signOut.textContent="ADMIN SIGN OUT";
+    signOut.style.cssText="position:fixed;right:14px;bottom:14px;z-index:1000;padding:10px 14px;background:#d7b34b;color:#17130a;border:0;border-radius:7px;font-weight:bold;cursor:pointer";
+    signOut.onclick=async()=>{await sharedDb.auth.signOut();location.reload();};
+    document.body.appendChild(signOut);
+}
+async function initializeSharedInventory() {
+    try {
+        if(!window.supabase || !window.SUPER_OUD_SUPABASE_URL || !window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY) throw new Error("Supabase configuration is missing.");
+        sharedDb=window.supabase.createClient(window.SUPER_OUD_SUPABASE_URL,window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY);
+        showAdminLogin();
+    } catch(error) {
+        console.error(error);
+        alert("Shared inventory setup error: "+error.message);
+    }
+}
