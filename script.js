@@ -676,7 +676,7 @@ async function loadAdminInventory() {
         // If Supabase contains rows but every stock value is zero, show the
         // original catalogue stock as a read-only fallback. Never write this
         // fallback back to Supabase.
-        const normalizeCode = value => String(value ?? "").replace(/\\D/g, "").padStart(6, "0");
+        const normalizeCode = value => String(value ?? "").replace(/\D/g, "").padStart(6, "0");
         const originalProducts = Object.values(products);
         const originalByCode = new Map(originalProducts.map(p => [normalizeCode(p.code), p]));
         const databaseStockTotal = data.reduce((sum, row) => sum + Math.max(0, Number(row.stock) || 0), 0);
