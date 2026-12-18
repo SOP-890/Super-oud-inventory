@@ -3,6 +3,7 @@ const LOW_STOCK_LIMIT = 10;
 let activeCategory = "All";
 let currentProducts = Object.values(products);
 let selectedRack = null;
+let warehouseRacks = Array.from({length:10},(_,i)=>String(i+1));
 const STORAGE_KEY = "superOudWarehouseLocationsV1";
 const STOCK_HISTORY_KEY = "superOudStockHistoryV1";
 const STOCK_OVERRIDES_KEY = "superOudStockOverridesV1";
@@ -220,16 +221,17 @@ function renderStorageLocations() {
     const result = document.getElementById("result");
     const title = document.getElementById("catalogueTitle");
     const count = document.getElementById("productCount");
-    const rackNumbers = Array.from({length: 10}, (_, i) => String(i + 1));
+    const rackNumbers = warehouseRacks.slice();
     const rackItems = rackNumbers.map(rack => ({
         rack,
         items: currentProducts.filter(p => getProductLocations(p).some(loc => String(loc.rack || "").trim() === rack))
     }));
     title.textContent = selectedRack ? "Rack " + selectedRack + " Storage Map" : "Warehouse Rack Map";
-    count.textContent = selectedRack ? "4 floors · Left & Right" : "10 racks";
+    count.textContent = selectedRack ? "4 floors · Left & Right" : rackNumbers.length + " racks";
 
     const rackPanel = `
       <div class="rack-selector">
+        <form id="addRackForm" class="add-rack-form"><label>NEW RACK NUMBER<input name="rack" type="number" min="11" step="1" placeholder="e.g. 11" required></label><button type="submit" class="save-location-btn">＋ ADD NEW RACK</button></form>
         <div class="rack-selector-title">SELECT RACK</div>
         <div class="rack-grid">
           ${rackItems.map(({rack, items}) => `
@@ -302,6 +304,16 @@ function renderStorageLocations() {
             <p class="storage-save-note">Saved in this browser on this device only. For shared saving across devices, a secure online database connection is required.</p>
           </form>`;
         result.innerHTML = rackPanel + mapHtml + addForm;
+        const addRackForm=document.getElementById("addRackForm");
+        if(addRackForm)addRackForm.addEventListener("submit",async event=>{
+            event.preventDefault();
+            const rack=String(Number(addRackForm.elements.rack.value));
+            if(warehouseRacks.includes(rack)){alert("This rack already exists.");return;}
+            if(!sharedDb||!sharedAdminUser){alert("Admin sign-in required.");return;}
+            const {error}=await sharedDb.from("inventory_racks").insert({rack_number:Number(rack)});
+            if(error){alert("Could not add rack: "+error.message);return;}
+            warehouseRacks.push(rack);warehouseRacks.sort((a,b)=>Number(a)-Number(b));selectedRack=rack;renderStorageLocations();
+        });
         const form = document.getElementById("addLocationForm");
         const storageTypeSelect = form.elements.storageType;
         const sideField = form.querySelector(".side-field");
@@ -584,6 +596,8 @@ async function loadAdminInventory() {
         currentProducts=data.map(row=>({code:row.code,name:row.name,stock:row.stock,price:row.price,warehouse:row.warehouse,status:row.status,category:row.category||null,image_url:row.image_url||null,locations:row.locations||[]}));
     }
     localStorage.removeItem(STOCK_OVERRIDES_KEY);
+    const {data:rackRows,error:rackError}=await sharedDb.from("inventory_racks").select("rack_number").order("rack_number");
+    if(!rackError && Array.isArray(rackRows) && rackRows.length) warehouseRacks=Array.from(new Set([...Array.from({length:10},(_,i)=>String(i+1)),...rackRows.map(row=>String(row.rack_number))])).sort((a,b)=>Number(a)-Number(b));
     const {data:history,error:historyError}=await sharedDb.from("inventory_stock_history").select("*").order("date",{ascending:true});
     if(!historyError && Array.isArray(history)){
         localStorage.setItem(STOCK_HISTORY_KEY,JSON.stringify(history.map(row=>({date:new Date(row.date).toLocaleString(),code:row.code,name:row.name,oldStock:row.old_stock,newStock:row.new_stock,change:row.change,reason:row.reason}))));
