@@ -48,9 +48,38 @@
     }).join("");
     target.querySelectorAll("[data-category]").forEach(button=>button.addEventListener("click",()=>{
       activeCategory=button.dataset.category;
+      if(activeCategory!=="storage-location") activePublicRack="";
       renderCategories();render();
       $("publicResults").scrollIntoView({behavior:"smooth",block:"start"});
     }));
+  }
+  let activePublicRack = "";
+  function renderPublicStorageMap(q=""){
+    const rackNumbers=Array.from({length:10},(_,i)=>String(i+1));
+    const rackItems=rackNumbers.map(rack=>({rack,items:allProducts.filter(p=>getLocations(p).some(loc=>String(loc.rack||"").trim()===rack))}));
+    const rackPanel='<div class="rack-selector"><div class="rack-selector-title">SELECT RACK</div><div class="rack-grid">'+rackItems.map(({rack,items})=>'<button type="button" class="rack-button '+(activePublicRack===rack?'active':'')+'" data-public-rack="'+rack+'"><strong>RACK '+rack+'</strong><span>'+items.length+' '+(items.length===1?'ITEM':'ITEMS')+' ASSIGNED</span></button>').join("")+'</div></div>';
+    if(!activePublicRack){
+      $("publicResults").innerHTML=rackPanel+'<div class="rack-hint">Choose a rack to view its 4 floors, Left and Right sides, occupied positions and available spaces.</div>';
+    } else {
+      const floors=[4,3,2,1];
+      const entriesFor=(floor,side)=>{
+        const entries=[];
+        allProducts.forEach(product=>getLocations(product).forEach(loc=>{
+          if(String(loc.rack||"").trim()!==activePublicRack||String(loc.floor||"").trim()!==String(floor))return;
+          const raw=String(loc.side||"").toLowerCase();
+          if(side==="Full" ? (raw==="full"||raw==="all") : (raw!=="full"&&raw!=="all"&&raw.includes(side.toLowerCase()))) entries.push({product,loc});
+        }));
+        return entries.filter((e,i,arr)=>arr.findIndex(x=>x.product.code===e.product.code&&x.loc===e.loc)===i);
+      };
+      const slot=e=>'<div class="rack-slot-item"><strong>'+safe(e.product.name)+'</strong><small>'+safe(e.product.code)+' · '+safe(e.loc.side||"")+(e.loc.position?' '+safe(e.loc.position):'')+'</small></div>';
+      const map=floors.map(floor=>{
+        const full=entriesFor(floor,"Full");
+        const sideHtml=side=>{const entries=entriesFor(floor,side);return '<div class="rack-side '+(entries.length?'occupied':'empty')+'"><div class="rack-side-heading"><strong>'+side.toUpperCase()+'</strong><span>'+(entries.length?'OCCUPIED':'EMPTY')+'</span></div>'+(entries.length?entries.map(slot).join(""):'<p class="empty-place">No item recorded here</p>')+'</div>';};
+        return '<section class="warehouse-floor"><h3>FLOOR '+floor+(floor===4?' <small>· TOP LEVEL</small>':'')+'</h3>'+(full.length?'<div class="full-floor-slot"><strong>FULL FLOOR — ENTIRE FLOOR OCCUPIED</strong>'+full.map(slot).join("")+'</div>':'<div class="rack-sides">'+sideHtml("Left")+sideHtml("Right")+'</div>')+'</section>';
+      }).join("");
+      $("publicResults").innerHTML=rackPanel+'<div class="warehouse-map">'+map+'</div>';
+    }
+    $("publicResults").querySelectorAll("[data-public-rack]").forEach(btn=>btn.addEventListener("click",()=>{activePublicRack=btn.dataset.publicRack;renderPublicStorageMap(q);}));
   }
   function render() {
     const q = $("publicSearch").value.trim().toLowerCase();
@@ -59,8 +88,9 @@
     $("publicProducts").textContent = allProducts.length.toLocaleString();
     $("publicStock").textContent = allProducts.reduce((sum,p)=>sum + Math.max(0,Number(p.stock)||0),0).toLocaleString();
     $("publicLow").textContent = allProducts.filter(p => (Number(p.stock)||0) <= 10).length.toLocaleString();
-    $("publicCount").textContent = filtered.length + " products";
+    $("publicCount").textContent = activeCategory==="storage-location" ? (activePublicRack ? "Rack "+activePublicRack+" · 4 floors" : "10 racks") : filtered.length + " products";
     $("publicHeading").textContent = selected[1];
+    if(activeCategory==="storage-location"){renderPublicStorageMap(q);return;}
     $("publicResults").innerHTML = filtered.length ? filtered.map(p => {
       const stock = Number(p.stock)||0;
       const stockClass = stock <= 0 ? "out" : stock <= 10 ? "low" : "";
