@@ -35,76 +35,108 @@ function setProductLocations(code, locations) {
 }
 
 
-function exportInventoryToExcel() {
-    const rows = currentProducts.map(product => {
-        const locations = getProductLocations(product);
-        const locationText = locations.length
-            ? locations.map(loc => `Rack ${loc.rack || "-"} / Floor ${loc.floor || "-"} / ${loc.side || "-"}${loc.position ? " " + loc.position : ""}`).join(" | ")
-            : "Not Assigned";
-        return {
-            "Item Code": product.code || "",
-            "Product Name": product.name || "",
-            "Stock (PCS)": Number(product.stock) || 0,
-            "Price": product.price || "",
-            "Warehouse": product.warehouse || "",
-            "Status": product.status || "",
-            "Category": getCategory(product),
-            "Storage Location": locationText
+async function exportInventoryToExcel() {
+    const button = document.getElementById("exportExcelButton");
+    const originalText = button ? button.textContent : "EXPORT EXCEL";
+    if (button) { button.disabled = true; button.textContent = "PREPARING EXCEL..."; }
+    try {
+        const date = new Date().toISOString().slice(0,10);
+        const locationsFor = product => {
+            const locations = getProductLocations(product);
+            return locations.length
+                ? locations.map(loc => `Rack ${loc.rack || "-"} / Floor ${loc.floor || "-"} / ${loc.side || "-"}${loc.position ? " " + loc.position : ""}`).join(" | ")
+                : "Not Assigned";
         };
-    });
-    const historyRows = readStockHistory().map(e=>({"Date & Time":e.date,"Item Code":e.code,"Product Name":e.name,"Previous Stock":e.oldStock,"New Stock":e.newStock,"Change":e.change,"Reason":e.reason}));
-    const locationRows = [];
-    currentProducts.forEach(product => {
-        const locations = getProductLocations(product);
-        if (!locations.length) {
-            locationRows.push({
-                "Item Code": product.code || "",
-                "Product Name": product.name || "",
-                "Rack": "",
-                "Floor": "",
-                "Side": "",
-                "Position": "",
-                "Location Status": "Not Assigned"
-            });
+        const locationRows = [];
+        currentProducts.forEach(product => {
+            const locations = getProductLocations(product);
+            if (!locations.length) locationRows.push({"Item Code":product.code||"","Product Name":product.name||"","Rack":"","Floor":"","Side":"","Position":"","Location Status":"Not Assigned"});
+            else locations.forEach(loc => locationRows.push({"Item Code":product.code||"","Product Name":product.name||"","Rack":loc.rack||"","Floor":loc.floor||"","Side":loc.side||"","Position":loc.position||"","Location Status":["full","all"].includes(String(loc.side||"").toLowerCase())?"Full Floor":"Assigned"}));
+        });
+        const historyRows = readStockHistory().map(e=>({"Date & Time":e.date,"Item Code":e.code,"Product Name":e.name,"Previous Stock":e.oldStock,"New Stock":e.newStock,"Change":e.change,"Reason":e.reason}));
+        if (window.ExcelJS) {
+            const workbook = new ExcelJS.Workbook();
+            const sheet = workbook.addWorksheet("Inventory");
+            sheet.columns = [
+                {header:"Product Photo",key:"photo",width:18},
+                {header:"Item Code",key:"code",width:16},
+                {header:"Product Name",key:"name",width:34},
+                {header:"Stock (PCS)",key:"stock",width:14},
+                {header:"Price",key:"price",width:14},
+                {header:"Warehouse",key:"warehouse",width:20},
+                {header:"Status",key:"status",width:16},
+                {header:"Category",key:"category",width:18},
+                {header:"Storage Location",key:"location",width:48},
+                {header:"Image URL",key:"imageUrl",width:45}
+            ];
+            sheet.getRow(1).font = {bold:true,color:{argb:"FFFFFFFF"}};
+            sheet.getRow(1).fill = {type:"pattern",pattern:"solid",fgColor:{argb:"FF49351F"}};
+            for (const product of currentProducts) {
+                const row = sheet.addRow({
+                    code:product.code||"", name:product.name||"", stock:Number(product.stock)||0,
+                    price:product.price||"", warehouse:product.warehouse||"", status:product.status||"",
+                    category:getCategory(product), location:locationsFor(product), imageUrl:product.image_url||""
+                });
+                row.height = 76;
+                const imageSources = product.image_url ? [product.image_url] : imageCandidates(product.code||"");
+                for (const src of imageSources) {
+                    try {
+                        const response = await fetch(src);
+                        if (!response.ok) continue;
+                        const blob = await response.blob();
+                        if (!/^image\\/(png|jpeg|jpg)$/i.test(blob.type)) continue;
+                        const dataUrl = await new Promise((resolve,reject)=>{
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(reader.result);
+                            reader.onerror = reject;
+                            reader.readAsDataURL(blob);
+                        });
+                        const extension = blob.type.toLowerCase().includes("png") ? "png" : "jpeg";
+                        const imageId = workbook.addImage({base64:dataUrl,extension});
+                        sheet.addImage(imageId,{tl:{col:0,row:row.number-1},br:{col:1,row:row.number},editAs:"oneCell"});
+                        break;
+                    } catch (imageError) { /* keep the product row even if an image cannot be fetched */ }
+                }
+            }
+            const addTableSheet = (name, data, headers, widths) => {
+                const ws = workbook.addWorksheet(name);
+                ws.addRow(headers);
+                ws.getRow(1).font = {bold:true,color:{argb:"FFFFFFFF"}};
+                ws.getRow(1).fill = {type:"pattern",pattern:"solid",fgColor:{argb:"FF49351F"}};
+                data.forEach(item => ws.addRow(headers.map(header=>item[header]??"")));
+                ws.columns = headers.map((header,i)=>({header,width:widths[i]||18}));
+                ws.views = [{state:"frozen",ySplit:1}];
+                return ws;
+            };
+            sheet.views = [{state:"frozen",ySplit:1}];
+            addTableSheet("Storage Locations",locationRows,["Item Code","Product Name","Rack","Floor","Side","Position","Location Status"],[16,34,10,10,14,12,18]);
+            addTableSheet("Stock History",historyRows.length?historyRows:[{"Reason":"No stock changes recorded"}],["Date & Time","Item Code","Product Name","Previous Stock","New Stock","Change","Reason"],[22,16,34,16,14,12,32]);
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `Super_Oud_Inventory_${date}.xlsx`;
+            link.click();
+            setTimeout(()=>URL.revokeObjectURL(url),1000);
+        } else if (window.XLSX) {
+            const rows = currentProducts.map(p=>({"Item Code":p.code||"","Product Name":p.name||"","Stock (PCS)":Number(p.stock)||0,"Price":p.price||"","Warehouse":p.warehouse||"","Status":p.status||"","Category":getCategory(p),"Storage Location":locationsFor(p),"Image URL":p.image_url||""}));
+            const wb=XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),"Inventory");
+            XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(locationRows),"Storage Locations");
+            XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(historyRows.length?historyRows:[{"Reason":"No stock changes recorded"}]),"Stock History");
+            XLSX.writeFile(wb,`Super_Oud_Inventory_${date}.xlsx`);
+            alert("ExcelJS is not available, so photos are listed as image links instead of embedded.");
         } else {
-            locations.forEach(loc => locationRows.push({
-                "Item Code": product.code || "",
-                "Product Name": product.name || "",
-                "Rack": loc.rack || "",
-                "Floor": loc.floor || "",
-                "Side": loc.side || "",
-                "Position": loc.position || "",
-                "Location Status": ["full","all"].includes(String(loc.side || "").toLowerCase()) ? "Full Floor" : "Assigned"
-            }));
+            throw new Error("Excel export library did not load. Please refresh and try again.");
         }
-    });
-    const date = new Date().toISOString().slice(0,10);
-    if (window.XLSX) {
-        const workbook = XLSX.utils.book_new();
-        const inventorySheet = XLSX.utils.json_to_sheet(rows);
-        inventorySheet["!cols"] = [{wch:14},{wch:34},{wch:14},{wch:14},{wch:20},{wch:16},{wch:18},{wch:48}];
-        const locationsSheet = XLSX.utils.json_to_sheet(locationRows);
-        locationsSheet["!cols"] = [{wch:14},{wch:34},{wch:10},{wch:10},{wch:14},{wch:12},{wch:18}];
-        XLSX.utils.book_append_sheet(workbook, inventorySheet, "Inventory");
-        XLSX.utils.book_append_sheet(workbook, locationsSheet, "Storage Locations");
-        const historySheet=XLSX.utils.json_to_sheet(historyRows.length?historyRows:[{"Reason":"No stock changes recorded"}]);
-        historySheet["!cols"]=[{wch:22},{wch:14},{wch:34},{wch:16},{wch:14},{wch:12},{wch:32}];
-        XLSX.utils.book_append_sheet(workbook,historySheet,"Stock History");
-        XLSX.writeFile(workbook, `Super_Oud_Inventory_${date}.xlsx`);
-    } else {
-        const headers = Object.keys(rows[0] || {});
-        const csvCell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-        const csv = "\uFEFF" + [headers.map(csvCell).join(","), ...rows.map(row => headers.map(key => csvCell(row[key])).join(","))].join("\r\n");
-        const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `Super_Oud_Inventory_${date}.csv`;
-        link.click();
-        URL.revokeObjectURL(url);
+    } catch (error) {
+        console.error("Excel export failed:",error);
+        alert("Excel export failed. Please refresh the page and try again.");
+    } finally {
+        if (button) { button.disabled = false; button.textContent = originalText; }
     }
 }
-
 function getCategory(product) {
     const name = (product.name || "").toUpperCase();
     if (name.includes("DHOKHUN") || name.includes("DHOOKHUN") || name.includes("DOKHUN")) return "Dukhoon";
