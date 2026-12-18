@@ -6,7 +6,7 @@
 <title>Super Oud Inventory</title>
 <meta name="description" content="Browse and search Super Oud products, view stock and prices, and scan product QR codes.">
 <meta name="robots" content="index, follow">
-<link rel="stylesheet" href="style.css?v=20261217-15">
+<link rel="stylesheet" href="style.css?v=20261218-additem1">
 </head>
 <body>
 <div class="page-shell">
@@ -39,6 +39,24 @@
         <span class="section-rule"></span>
       </div>
       <div id="categories" class="category-list"></div>
+    </section>
+    <section id="addItemSection" class="catalogue-section" style="display:none">
+      <div class="section-heading"><div><p class="eyebrow">ADMIN TOOLS</p><h2>Add New Item</h2></div></div>
+      <form id="addItemForm" class="add-item-form">
+        <label>Item Code<input name="code" required maxlength="40" placeholder="e.g. 020066"></label>
+        <label>Product Name<input name="name" required maxlength="120" placeholder="Product name"></label>
+        <label>Stock (PCS)<input name="stock" type="number" min="0" step="1" required value="0"></label>
+        <label>Price<input name="price" required placeholder="e.g. 250 AED"></label>
+        <label>Category<select name="category" required><option value="Perfume">Perfume</option><option value="Body Spray">Body Spray</option><option value="Room Spray">Room Spray</option><option value="Dukhoon">Dukhoon</option><option value="Mattar">Mattar</option><option value="Collections">Collections</option><option value="Gift Boxes">Gift Boxes</option></select></label>
+        <label>Warehouse<input name="warehouse" value="MAIN BRANCH" required></label>
+        <label>Rack<input name="rack" type="number" min="1" max="10" placeholder="Optional"></label>
+        <label>Floor<input name="floor" type="number" min="1" max="4" placeholder="Optional"></label>
+        <label>Side<select name="side"><option value="">Not assigned</option><option value="Left">Left</option><option value="Right">Right</option><option value="Full">Full</option></select></label>
+        <label>Product Photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+        <div class="add-item-preview" id="addItemPreview">Photo preview will appear here</div>
+        <button type="submit" class="export-excel-btn" id="addItemSubmit">SAVE NEW ITEM</button>
+        <p id="addItemMessage" class="add-item-message" role="status"></p>
+      </form>
     </section>
     <section class="catalogue-section products-section">
       <div class="section-heading product-heading">
