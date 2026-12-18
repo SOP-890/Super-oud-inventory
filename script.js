@@ -677,7 +677,7 @@ function setupAddItemForm(){
     const section=document.getElementById("addItemSection");
     const form=document.getElementById("addItemForm");
     if(!section||!form||form.dataset.ready==="1")return;
-    section.style.display="block"; form.dataset.ready="1";
+    form.dataset.ready="1";
     const photo=form.elements.photo, preview=document.getElementById("addItemPreview"), message=document.getElementById("addItemMessage"), submit=document.getElementById("addItemSubmit");
     photo.addEventListener("change",()=>{
       const file=photo.files[0]; preview.innerHTML="";
