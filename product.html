@@ -9,12 +9,13 @@
 <title>Product Details | Super Oud</title>
 <link rel="stylesheet" href="style.css?v=20261217-14">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <style>
 .container{width:min(760px,92%);margin:35px auto}
 .logo{text-align:center;margin-bottom:25px;color:#d7b34b;letter-spacing:2px}
 .logo img{width:120px;height:120px;object-fit:contain}
 .product-image{width:220px;max-height:250px;object-fit:contain;display:block;margin:15px auto 25px}
-.qr-box{margin:25px auto;padding:20px;text-align:center}
+.qr-box{margin:25px auto;padding:20px;text-align:center}\n.barcode-box{margin:18px auto 0;padding:14px;background:#fff;border-radius:8px;max-width:360px}\n#barcode{width:100%;height:90px}\n.code-caption{color:#222;font-size:13px;font-weight:700;letter-spacing:2px;margin-top:4px}
 #qrcode{display:inline-block;padding:10px;background:white;border-radius:5px}
 .print-btn{margin-top:20px;padding:12px 25px;background:#d4af37;color:black;border:0;border-radius:6px;font-weight:bold;cursor:pointer}
 .location-panel{margin:18px 0;padding:15px;border:1px solid rgba(215,179,75,.35);border-radius:10px;background:#1c1a15}
@@ -57,11 +58,11 @@ function showProduct(p){
  if(!p){result.innerHTML='<div class="card"><h2>Product Not Found</h2></div>';applyProductLanguage();return;}
  const locations=Array.isArray(p.locations)?p.locations:(p.location?[p.location]:[]);
  const locationHtml=locations.length?locations.map(loc=>'<div class="location-cell"><small>RACK / FLOOR / SIDE</small><strong>Rack '+esc(loc.rack||"-")+' / Floor '+esc(loc.floor||"-")+' / '+esc(loc.side||"-")+(loc.position?' · Position '+esc(loc.position):'')+'</strong></div>').join(""):'<div class="location-cell"><strong>Not Assigned</strong></div>';
- result.innerHTML='<div class="card"><img id="productImage" class="product-image" alt="'+esc(p.name)+'"><h2>'+esc(p.name)+'</h2><div class="row"><b>Item Code:</b> '+esc(p.code)+'</div><div class="row"><b>Stock:</b> '+esc(p.stock)+' PCS</div><div class="row"><b>Price:</b> '+esc(p.price)+'</div><div class="row"><b>Warehouse:</b> '+esc(p.warehouse||"MAIN BRANCH")+'</div><div class="row"><b>Status:</b> '+esc(p.status||"AVAILABLE")+'</div><div class="location-panel"><h3>STORAGE LOCATION</h3><div class="location-grid">'+locationHtml+'</div></div><div class="qr-box"><h3>SCAN FOR PRODUCT DETAILS</h3><div id="qrcode"></div><br><button class="print-btn" onclick="window.print()">PRINT</button></div></div>';
+ result.innerHTML='<div class="card"><img id="productImage" class="product-image" alt="'+esc(p.name)+'"><h2>'+esc(p.name)+'</h2><div class="row"><b>Item Code:</b> '+esc(p.code)+'</div><div class="row"><b>Stock:</b> '+esc(p.stock)+' PCS</div><div class="row"><b>Price:</b> '+esc(p.price)+'</div><div class="row"><b>Warehouse:</b> '+esc(p.warehouse||"MAIN BRANCH")+'</div><div class="row"><b>Status:</b> '+esc(p.status||"AVAILABLE")+'</div><div class="location-panel"><h3>STORAGE LOCATION</h3><div class="location-grid">'+locationHtml+'</div></div><div class="qr-box"><h3>SCAN FOR PRODUCT DETAILS</h3><div id="qrcode"></div><div class="barcode-box"><svg id="barcode"></svg><div class="code-caption">${esc(p.code)}</div></div><br><button class="print-btn" onclick="window.print()">PRINT QR &amp; BARCODE</button></div></div>';
  const image=document.getElementById("productImage");
  if(p.image_url){image.onerror=()=>image.style.display="none";image.src=p.image_url;}
  else {const formats=["jpg","png","jpeg","webp"];let index=0;image.onerror=()=>{index++;if(index<formats.length)image.src=id+"."+formats[index];else image.style.display="none";};image.src=id+"."+formats[index];}
- new QRCode(document.getElementById("qrcode"),{text:location.href,width:180,height:180});
+ new QRCode(document.getElementById("qrcode"),{text:location.href,width:180,height:180});\n if(window.JsBarcode){try{JsBarcode("#barcode",String(p.code),{format:"CODE128",displayValue:false,margin:4,width:2,height:70,background:"#ffffff",lineColor:"#111111"});}catch(error){console.warn("Barcode could not be generated:",error);document.getElementById("barcode").style.display="none";}}
  applyProductLanguage();
 }
 async function loadProduct(){
