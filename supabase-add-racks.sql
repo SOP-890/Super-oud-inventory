@@ -1,8 +1,19 @@
--- Run once in Supabase SQL Editor to enable adding Rack 11, 12, 13, ...
+-- Run once in Supabase SQL Editor.
+-- Enables adding/removing racks and choosing 3 or 4 floors per rack.
 create table if not exists public.inventory_racks (
   rack_number integer primary key check (rack_number > 0),
+  floors_count integer not null default 4 check (floors_count in (3,4)),
   created_at timestamptz not null default now()
 );
+
+alter table public.inventory_racks
+  add column if not exists floors_count integer not null default 4;
+
+alter table public.inventory_racks
+  drop constraint if exists inventory_racks_floors_count_check;
+
+alter table public.inventory_racks
+  add constraint inventory_racks_floors_count_check check (floors_count in (3,4));
 
 alter table public.inventory_racks enable row level security;
 
@@ -20,6 +31,6 @@ with check (exists (
   select 1 from public.inventory_admins a where a.user_id = auth.uid()
 ));
 
-insert into public.inventory_racks (rack_number)
-select generate_series(1,10)
+insert into public.inventory_racks (rack_number, floors_count)
+select generate_series(1,10), 4
 on conflict (rack_number) do nothing;
