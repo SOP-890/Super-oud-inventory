@@ -15,7 +15,7 @@
     "Room Spray":"معطر الغرف","Dukhoon":"دخون","Mattar":"مطر","Collections":"المجموعات","Gift Boxes":"علب الهدايا",
     "Storage Location":"موقع التخزين","STORAGE LOCATION":"موقع التخزين","STOCK":"المخزون","PRICE":"السعر","WAREHOUSE":"المستودع","STATUS":"الحالة",
     "ITEM CODE:":"رمز الصنف:","AVAILABLE":"متوفر","NOT AVAILABLE":"غير متوفر","Not Assigned":"غير محدد","Not set":"غير محدد",
-    "SELECT RACK":"اختر الرف","Choose a rack to view its 4 floors, Left and Right sides, occupied positions and available spaces.":"اختر رفاً لعرض الطوابق الأربعة والجهتين اليمنى واليسرى والأماكن المشغولة والفارغة.",
+    "SELECT RACK":"اختر الرف","Choose a rack to view its configured floors, Left and Right sides, occupied positions and available spaces.":"اختر رفاً لعرض الطوابق الأربعة والجهتين اليمنى واليسرى والأماكن المشغولة والفارغة.",
     "LEFT":"يسار","RIGHT":"يمين","FULL":"كامل","OCCUPIED":"مشغول","EMPTY":"فارغ","FLOOR":"الطابق",
     "FULL FLOOR — ENTIRE FLOOR OCCUPIED":"الطابق ممتلئ بالكامل","No item recorded here":"لا يوجد صنف مسجل هنا",
     "No matching products found.":"لم يتم العثور على منتجات.","Public Inventory · Read Only":"المخزون العام · للعرض فقط"
@@ -107,7 +107,7 @@
   function renderPublicStorageMap(q=""){
     const rackNumbers=publicRackNumbers.slice();
     const rackItems=rackNumbers.map(rack=>({rack,items:allProducts.filter(p=>getLocations(p).some(loc=>String(loc.rack||"").trim()===rack))}));
-    const rackPanel='<div class="rack-selector"><div class="rack-selector-title">SELECT RACK</div><div class="rack-grid">'+rackItems.map(({rack,items})=>'<button type="button" class="rack-button '+(activePublicRack===rack?'active':'')+'" data-public-rack="'+rack+'"><strong>RACK '+rack+'</strong><span>'+items.length+' '+(items.length===1?'ITEM':'ITEMS')+' ASSIGNED</span></button>').join("")+'</div></div>';
+    const rackPanel='<div class="rack-selector"><div class="rack-selector-title">SELECT RACK</div><div class="rack-grid">'+rackItems.map(({rack,items})=>'<button type="button" class="rack-button '+(activePublicRack===rack?'active':'')+'" data-public-rack="'+rack+'"><strong>RACK '+rack+'</strong><span>'+items.length+' '+(items.length===1?'ITEM':'ITEMS')+' · '+(publicRackFloors[rack]||4)+' FLOORS</span></button>').join("")+'</div></div>';
     if(!activePublicRack){
       $("publicResults").innerHTML=rackPanel+'<div class="rack-hint">Choose a rack to view its 4 floors, Left and Right sides, occupied positions and available spaces.</div>';
       applyPublicLanguage();
