@@ -2,6 +2,7 @@
   let allProducts = Object.values(products || {});
   let activeCategory = "all";
   let publicRackNumbers = Array.from({length:10},(_,i)=>String(i+1));
+  let publicRackFloors = Object.fromEntries(publicRackNumbers.map(rack=>[rack,4]));
   const $ = id => document.getElementById(id);
   const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 
@@ -111,7 +112,8 @@
       $("publicResults").innerHTML=rackPanel+'<div class="rack-hint">Choose a rack to view its 4 floors, Left and Right sides, occupied positions and available spaces.</div>';
       applyPublicLanguage();
     } else {
-      const floors=[4,3,2,1];
+      const floorCount=Number(publicRackFloors[activePublicRack]||4);
+      const floors=Array.from({length:floorCount},(_,i)=>floorCount-i);
       const entriesFor=(floor,side)=>{
         const entries=[];
         allProducts.forEach(product=>getLocations(product).forEach(loc=>{
@@ -139,7 +141,7 @@
     $("publicProducts").textContent = allProducts.length.toLocaleString();
     $("publicStock").textContent = allProducts.reduce((sum,p)=>sum + Math.max(0,Number(p.stock)||0),0).toLocaleString();
     $("publicLow").textContent = allProducts.filter(p => (Number(p.stock)||0) <= 10).length.toLocaleString();
-    $("publicCount").textContent = activeCategory==="storage-location" ? (activePublicRack ? "Rack "+activePublicRack+" · 4 floors" : publicRackNumbers.length+" racks") : filtered.length + " products";
+    $("publicCount").textContent = activeCategory==="storage-location" ? (activePublicRack ? "Rack "+activePublicRack+" · "+(publicRackFloors[activePublicRack]||4)+" floors" : publicRackNumbers.length+" racks") : filtered.length + " products";
     $("publicHeading").textContent = selected[1];
     if(activeCategory==="storage-location"){renderPublicStorageMap(q);return;}
     $("publicResults").innerHTML = filtered.length ? filtered.map(p => {
@@ -168,8 +170,12 @@
       const client = window.supabase.createClient(window.SUPER_OUD_SUPABASE_URL, window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY);
       const { data, error } = await client.from("inventory_products").select("*").order("code");
       if (error) throw error;
-      const {data:racks}=await client.from("inventory_racks").select("rack_number").order("rack_number");
-      if(Array.isArray(racks)&&racks.length) publicRackNumbers=Array.from(new Set([...Array.from({length:10},(_,i)=>String(i+1)),...racks.map(row=>String(row.rack_number))])).sort((a,b)=>Number(a)-Number(b));
+      const {data:racks}=await client.from("inventory_racks").select("rack_number,floors_count").order("rack_number");
+      if(Array.isArray(racks)&&racks.length) {
+        publicRackNumbers=Array.from(new Set([...Array.from({length:10},(_,i)=>String(i+1)),...racks.map(row=>String(row.rack_number))])).sort((a,b)=>Number(a)-Number(b));
+        publicRackFloors=Object.fromEntries(publicRackNumbers.map(rack=>[rack,4]));
+        racks.forEach(row=>publicRackFloors[String(row.rack_number)]=Number(row.floors_count)||4);
+      }
       if (Array.isArray(data) && data.length) {
         allProducts = data.map(row => ({
           code: row.code, name: row.name, stock: row.stock, price: row.price,
