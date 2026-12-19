@@ -34,3 +34,8 @@ with check (exists (
 insert into public.inventory_racks (rack_number, floors_count)
 select generate_series(1,10), 4
 on conflict (rack_number) do nothing;
+
+-- SQL table privileges (RLS policies above still control which rows admins may change).
+grant usage on schema public to anon, authenticated;
+grant select on public.inventory_racks to anon, authenticated;
+grant insert, update, delete on public.inventory_racks to authenticated;
