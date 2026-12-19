@@ -428,7 +428,6 @@ function renderStorageLocations() {
         const {error}=await sharedDb.from("inventory_racks").update({floors_count:floors}).eq("rack_number",Number(rack));
         if(error){alert("Could not update rack floors: "+error.message);return;}
         warehouseRackFloors[rack]=floors;
-        if(selectedRack===rack&&Number(result.querySelector("#productCount")?.textContent?.match(/^(\\d+)/)?.[1])>floors)selectedRack=null;
         renderStorageLocations();
     }));
     const removeRackButtons=result.querySelectorAll("[data-remove-rack]");
