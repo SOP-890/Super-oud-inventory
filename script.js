@@ -288,7 +288,7 @@ function renderStorageLocations() {
               <button type="button" class="rack-button ${selectedRack === rack ? "active" : ""}" data-rack="${rack}" style="flex:1">
                 <strong>RACK ${rack}</strong><span>${items.length} ${items.length === 1 ? "ITEM" : "ITEMS"} · ${warehouseRackFloors[rack] || 4} FLOORS</span>
               </button>
-              <button type="button" class="remove-rack-btn" data-remove-rack="${rack}" title="Remove empty rack" style="border:1px solid #9b5548;background:#321d19;color:#ffd4c9;border-radius:9px;padding:0 10px;cursor:pointer">✕</button>
+              <div style="display:flex;flex-direction:column;gap:4px"><select data-rack-floors="${rack}" aria-label="Floor count for rack ${rack}" style="max-width:82px"><option value="3" ${(warehouseRackFloors[rack]||4)===3?"selected":""}>3 floors</option><option value="4" ${(warehouseRackFloors[rack]||4)===4?"selected":""}>4 floors</option></select><button type="button" class="save-rack-floors-btn" data-save-rack-floors="${rack}" style="border:1px solid #8d7840;background:#302817;color:#f2d58b;border-radius:7px;padding:5px;cursor:pointer">SAVE</button><button type="button" class="remove-rack-btn" data-remove-rack="${rack}" title="Remove empty rack" style="border:1px solid #9b5548;background:#321d19;color:#ffd4c9;border-radius:7px;padding:5px;cursor:pointer">✕</button></div>
             </div>`).join("")}
         </div>
       </div>`;
@@ -418,6 +418,19 @@ function renderStorageLocations() {
         if(error){alert("Could not add rack: "+error.message);return;}
         warehouseRacks.push(rack);warehouseRacks.sort((a,b)=>Number(a)-Number(b));warehouseRackFloors[rack]=floors;selectedRack=rack;renderStorageLocations();
     });
+    result.querySelectorAll("[data-save-rack-floors]").forEach(button=>button.addEventListener("click",async()=>{
+        const rack=button.dataset.saveRackFloors;
+        const select=result.querySelector('[data-rack-floors="'+rack+'"]');
+        const floors=Number(select.value);
+        const hasHigherFloor=currentProducts.some(p=>getProductLocations(p).some(loc=>String(loc.rack||"").trim()===rack&&Number(loc.floor)>floors));
+        if(hasHigherFloor){alert("This rack still has item locations above Floor "+floors+". Move or remove those locations before reducing its floors.");return;}
+        if(!sharedDb||!sharedAdminUser){alert("Admin sign-in required.");return;}
+        const {error}=await sharedDb.from("inventory_racks").update({floors_count:floors}).eq("rack_number",Number(rack));
+        if(error){alert("Could not update rack floors: "+error.message);return;}
+        warehouseRackFloors[rack]=floors;
+        if(selectedRack===rack&&Number(result.querySelector("#productCount")?.textContent?.match(/^(\\d+)/)?.[1])>floors)selectedRack=null;
+        renderStorageLocations();
+    }));
     const removeRackButtons=result.querySelectorAll("[data-remove-rack]");
     removeRackButtons.forEach(button=>button.addEventListener("click",async()=>{
         const rack=button.dataset.removeRack;
@@ -746,7 +759,7 @@ async function loadAdminInventory() {
     }
     localStorage.removeItem(STOCK_OVERRIDES_KEY);
     const {data:rackRows,error:rackError}=await sharedDb.from("inventory_racks").select("rack_number").order("rack_number");
-    if(!rackError && Array.isArray(rackRows) && rackRows.length) warehouseRacks=Array.from(new Set([...Array.from({length:10},(_,i)=>String(i+1)),...rackRows.map(row=>String(row.rack_number))])).sort((a,b)=>Number(a)-Number(b));
+    if(!rackError && Array.isArray(rackRows) && rackRows.length) warehouseRacks=rackRows.map(row=>String(row.rack_number)).sort((a,b)=>Number(a)-Number(b));
     const {data:history,error:historyError}=await sharedDb.from("inventory_stock_history").select("*").order("date",{ascending:true});
     if(!historyError && Array.isArray(history)){
         localStorage.setItem(STOCK_HISTORY_KEY,JSON.stringify(history.map(row=>({date:new Date(row.date).toLocaleString(),code:row.code,name:row.name,oldStock:row.old_stock,newStock:row.new_stock,change:row.change,reason:row.reason}))));
