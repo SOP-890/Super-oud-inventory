@@ -4,6 +4,7 @@ let activeCategory = "All";
 let currentProducts = Object.values(products);
 let selectedRack = null;
 let warehouseRacks = Array.from({length:10},(_,i)=>String(i+1));
+let warehouseRackFloors = Object.fromEntries(warehouseRacks.map(rack=>[rack,4]));
 const STORAGE_KEY = "superOudWarehouseLocationsV1";
 const STOCK_HISTORY_KEY = "superOudStockHistoryV1";
 const STOCK_OVERRIDES_KEY = "superOudStockOverridesV1";
@@ -274,25 +275,29 @@ function renderStorageLocations() {
         items: currentProducts.filter(p => getProductLocations(p).some(loc => String(loc.rack || "").trim() === rack))
     }));
     title.textContent = selectedRack ? "Rack " + selectedRack + " Storage Map" : "Warehouse Rack Map";
-    count.textContent = selectedRack ? "4 floors · Left & Right" : rackNumbers.length + " racks";
+    const selectedFloorCount = Number(warehouseRackFloors[selectedRack] || 4);
+    count.textContent = selectedRack ? selectedFloorCount + " floors · Left & Right" : rackNumbers.length + " racks";
 
     const rackPanel = `
       <div class="rack-selector">
-        <form id="addRackForm" class="add-rack-form"><label>NEW RACK NUMBER<input name="rack" type="number" min="11" step="1" placeholder="e.g. 11" required></label><button type="submit" class="save-location-btn">＋ ADD NEW RACK</button></form>
+        <form id="addRackForm" class="add-rack-form"><label>NEW RACK NUMBER<input name="rack" type="number" min="1" step="1" placeholder="e.g. 11" required></label><label>FLOORS<select name="floors" required><option value="4">4 Floors</option><option value="3">3 Floors</option></select></label><button type="submit" class="save-location-btn">＋ ADD NEW RACK</button></form>
         <div class="rack-selector-title">SELECT RACK</div>
         <div class="rack-grid">
           ${rackItems.map(({rack, items}) => `
-            <button type="button" class="rack-button ${selectedRack === rack ? "active" : ""}" data-rack="${rack}">
-              <strong>RACK ${rack}</strong><span>${items.length} ${items.length === 1 ? "ITEM" : "ITEMS"} ASSIGNED</span>
-            </button>`).join("")}
+            <div class="rack-admin-tile" style="display:flex;gap:6px;align-items:stretch">
+              <button type="button" class="rack-button ${selectedRack === rack ? "active" : ""}" data-rack="${rack}" style="flex:1">
+                <strong>RACK ${rack}</strong><span>${items.length} ${items.length === 1 ? "ITEM" : "ITEMS"} · ${warehouseRackFloors[rack] || 4} FLOORS</span>
+              </button>
+              <button type="button" class="remove-rack-btn" data-remove-rack="${rack}" title="Remove empty rack" style="border:1px solid #9b5548;background:#321d19;color:#ffd4c9;border-radius:9px;padding:0 10px;cursor:pointer">✕</button>
+            </div>`).join("")}
         </div>
       </div>`;
 
     if (!selectedRack) {
-        result.innerHTML = rackPanel + '<div class="rack-hint">Choose a rack to see its 4 floors, Left and Right sides, occupied positions and available spaces.</div>';
+        result.innerHTML = rackPanel + '<div class="rack-hint">Choose a rack to see its floors, Left and Right sides, occupied positions and available spaces.</div>';
     } else {
         const productOptions = currentProducts.map(p => `<option value="${p.code}">${p.code} — ${p.name}</option>`).join("");
-        const floors = [4,3,2,1];
+        const floors = Array.from({length:selectedFloorCount},(_,i)=>selectedFloorCount-i);
         const fullFloorEntries = floor => {
             const entries = [];
             currentProducts.forEach(product => getProductLocations(product).forEach((loc, idx) => {
@@ -342,7 +347,7 @@ function renderStorageLocations() {
             <h3>ADD ITEM TO RACK ${selectedRack}</h3>
             <label>Item<select name="code" required><option value="">Select item</option>${productOptions}</select></label>
             <div class="location-form-grid">
-              <label>Floor<select name="floor" required><option value="">Select floor</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+              <label>Floor<select name="floor" required><option value="">Select floor</option>${Array.from({length:selectedFloorCount},(_,i)=>`<option>${i+1}</option>`).join("")}</select></label>
               <label>Storage Type<select name="storageType" required><option value="Side" selected>One Side only</option><option value="Full">Full Floor (one item fills whole floor)</option></select></label>
               <label class="side-field">Side<select name="side"><option value="Left">Left</option><option value="Right">Right</option></select></label>
               <label class="position-field">Position<input name="position" type="number" min="1" step="1" placeholder="e.g. 1 or 2"></label>
@@ -408,10 +413,24 @@ function renderStorageLocations() {
         const rack=String(Number(addRackForm.elements.rack.value));
         if(warehouseRacks.includes(rack)){alert("This rack already exists.");return;}
         if(!sharedDb||!sharedAdminUser){alert("Admin sign-in required.");return;}
-        const {error}=await sharedDb.from("inventory_racks").insert({rack_number:Number(rack)});
+        const floors=Number(addRackForm.elements.floors.value)||4;
+        const {error}=await sharedDb.from("inventory_racks").insert({rack_number:Number(rack),floors_count:floors});
         if(error){alert("Could not add rack: "+error.message);return;}
-        warehouseRacks.push(rack);warehouseRacks.sort((a,b)=>Number(a)-Number(b));selectedRack=rack;renderStorageLocations();
+        warehouseRacks.push(rack);warehouseRacks.sort((a,b)=>Number(a)-Number(b));warehouseRackFloors[rack]=floors;selectedRack=rack;renderStorageLocations();
     });
+    const removeRackButtons=result.querySelectorAll("[data-remove-rack]");
+    removeRackButtons.forEach(button=>button.addEventListener("click",async()=>{
+        const rack=button.dataset.removeRack;
+        const assigned=currentProducts.some(p=>getProductLocations(p).some(loc=>String(loc.rack||"").trim()===rack));
+        if(assigned){alert("This rack still has item locations. Move or remove every item location from this rack first.");return;}
+        if(!sharedDb||!sharedAdminUser){alert("Admin sign-in required.");return;}
+        if(!confirm("Remove Rack "+rack+"? This only removes the empty rack from the rack list."))return;
+        const {error}=await sharedDb.from("inventory_racks").delete().eq("rack_number",Number(rack));
+        if(error){alert("Could not remove rack: "+error.message);return;}
+        warehouseRacks=warehouseRacks.filter(x=>x!==rack);delete warehouseRackFloors[rack];
+        if(selectedRack===rack)selectedRack=null;
+        renderStorageLocations();
+    }));
     applyLanguage();
     result.querySelectorAll(".rack-button").forEach(button => {
         button.addEventListener("click", () => {
