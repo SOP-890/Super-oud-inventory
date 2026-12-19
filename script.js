@@ -806,6 +806,7 @@ function setupAddItemForm(){
       const rack=String(data.get("rack")||"").trim(),floor=String(data.get("floor")||"").trim(),side=String(data.get("side")||"").trim();
       if(currentProducts.some(p=>p.code.toLowerCase()===code.toLowerCase())){message.textContent="This Item Code already exists.";return;}
       if((rack||floor||side)&&!(rack&&floor&&side)){message.textContent="For a storage location, enter Rack, Floor and Side together.";return;}
+      if(rack&&(!warehouseRacks.includes(rack)||Number(floor)>(warehouseRackFloors[rack]||4))){message.textContent="This rack does not exist or the selected floor is not available on this rack.";return;}
       if(!file){message.textContent="Please select a product photo.";return;}
       submit.disabled=true;submit.textContent="SAVING...";
       let uploadedPath=null;
