@@ -172,7 +172,7 @@
       if (error) throw error;
       const {data:racks}=await client.from("inventory_racks").select("rack_number,floors_count").order("rack_number");
       if(Array.isArray(racks)&&racks.length) {
-        publicRackNumbers=Array.from(new Set([...Array.from({length:10},(_,i)=>String(i+1)),...racks.map(row=>String(row.rack_number))])).sort((a,b)=>Number(a)-Number(b));
+        racks.length ? publicRackNumbers=racks.map(row=>String(row.rack_number)).sort((a,b)=>Number(a)-Number(b)) : publicRackNumbers=[];
         publicRackFloors=Object.fromEntries(publicRackNumbers.map(rack=>[rack,4]));
         racks.forEach(row=>publicRackFloors[String(row.rack_number)]=Number(row.floors_count)||4);
       }
