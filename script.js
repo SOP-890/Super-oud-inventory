@@ -455,27 +455,39 @@ function renderStorageLocations() {
 
 function renderStockHistory(){
  const result=document.getElementById("result"),title=document.getElementById("catalogueTitle"),count=document.getElementById("productCount");
- title.textContent="Stock History";const history=readStockHistory();count.textContent=history.length+" changes";
+ title.textContent="Stock In / Stock Out";const history=readStockHistory();count.textContent=history.length+" transactions";
  const options=currentProducts.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code))).map(p=>`<option value="${p.code}">${p.code} — ${p.name}</option>`).join("");
- result.innerHTML=`<section class="stock-history-panel"><h3>RECORD STOCK CHANGE</h3><p class="stock-history-note">Enter the new physical stock quantity. Previous quantity, new quantity, date and reason will be saved.</p><p class="stock-history-note"><strong>Important:</strong> Changes are saved only in this browser and device. They do not update SMACC or other devices.</p>
+ result.innerHTML=`<section class="stock-history-panel"><h3>RECORD STOCK MOVEMENT</h3><p class="stock-history-note">Choose Stock In to add received items or Stock Out to record items leaving the warehouse. The system will calculate the new stock automatically.</p>
  <form id="stockChangeForm" class="stock-change-form">
  <label>Item<select name="code" required><option value="">Select item</option>${options}</select></label>
+ <label>Movement Type<select name="movement" required><option value="in">Stock In (+)</option><option value="out">Stock Out (−)</option></select></label>
  <div class="stock-current-box"><span>Current Stock</span><strong id="currentStockValue">—</strong></div>
- <label>New Stock Quantity (PCS)<input name="newStock" type="number" min="0" step="1" required placeholder="Enter new quantity"></label>
- <label>Reason<select name="reason" required><option value="">Select reason</option><option>New Stock Received</option><option>Sales / Stock Out</option><option>Stock Correction</option><option>Return</option><option>Damage / Loss</option><option>Transfer</option><option>Other</option></select></label>
- <button type="submit" class="save-stock-btn">SAVE STOCK CHANGE</button></form></section>
- <section class="stock-history-list"><div class="stock-history-list-heading"><h3>STOCK CHANGE RECORDS</h3><span>${history.length} records</span></div>
- ${history.length?history.slice().reverse().map(e=>`<article class="stock-history-entry"><div class="stock-history-entry-top"><strong>${e.name}</strong><span>${e.code}</span></div><div class="stock-history-values"><span>OLD: <b>${e.oldStock} PCS</b></span><span>NEW: <b>${e.newStock} PCS</b></span><span class="${e.change>=0?"stock-increase":"stock-decrease"}">${e.change>0?"+":""}${e.change} PCS</span></div><div class="stock-history-meta">${e.reason} · ${e.date}</div></article>`).join(""):'<div class="empty-state">No stock changes recorded yet.</div>'}</section>`;
- const form=document.getElementById("stockChangeForm"),current=document.getElementById("currentStockValue");
- const update=()=>{const p=currentProducts.find(x=>x.code===form.elements.code.value);current.textContent=p?Number(p.stock)+" PCS":"—"};
- form.elements.code.addEventListener("change",update);
- form.addEventListener("submit",async event=>{event.preventDefault();const p=currentProducts.find(x=>x.code===form.elements.code.value),qty=Number(form.elements.newStock.value),reason=form.elements.reason.value;if(!p||!Number.isInteger(qty)||qty<0||!reason)return;const old=Number(p.stock)||0;if(qty===old){alert("New stock is the same as current stock. No change was recorded.");return}
- const entry={date:new Date().toISOString(),code:p.code,name:p.name,oldStock:old,newStock:qty,change:qty-old,reason};
- const rows=readStockHistory();rows.push(entry);localStorage.setItem(STOCK_HISTORY_KEY,JSON.stringify(rows));
- const saved=readStockOverrides();saved[p.code]=qty;localStorage.setItem(STOCK_OVERRIDES_KEY,JSON.stringify(saved));p.stock=qty;
- try { await saveStockChangeToDatabase(p,entry); renderCategories();renderStockHistory(); }
- catch(error){p.stock=old;alert("Could not save to the shared database: "+error.message);}
- });applyLanguage();
+ <label>Quantity (PCS)<input name="quantity" type="number" min="1" step="1" required placeholder="Enter quantity"></label>
+ <div class="stock-current-box"><span>New Stock After Movement</span><strong id="newStockValue">—</strong></div>
+ <label>Reason<select name="reason" required><option value="">Select reason</option><option>New Stock Received</option><option>Sales / Order</option><option>Customer Return</option><option>Damage / Loss</option><option>Warehouse Use</option><option>Other</option></select></label>
+ <button type="submit" class="save-stock-btn">SAVE STOCK MOVEMENT</button></form></section>
+ <section class="stock-history-list"><div class="stock-history-list-heading"><h3>STOCK MOVEMENT RECORDS</h3><span>${history.length} records</span></div>
+ ${history.length?history.slice().reverse().map(e=>`<article class="stock-history-entry"><div class="stock-history-entry-top"><strong>${e.name}</strong><span>${e.code}</span></div><div class="stock-history-values"><span>OLD: <b>${e.oldStock} PCS</b></span><span>NEW: <b>${e.newStock} PCS</b></span><span class="${e.change>=0?"stock-increase":"stock-decrease"}">${e.change>0?"+":""}${e.change} PCS</span></div><div class="stock-history-meta">${e.reason} · ${e.date}</div></article>`).join(""):'<div class="empty-state">No stock movements recorded yet.</div>'}</section>`;
+ const form=document.getElementById("stockChangeForm"),current=document.getElementById("currentStockValue"),next=document.getElementById("newStockValue"),quantity=form.elements.quantity;
+ const update=()=>{const p=currentProducts.find(x=>x.code===form.elements.code.value),qty=Number(quantity.value),movement=form.elements.movement.value;const old=p?Number(p.stock)||0:0;current.textContent=p?old+" PCS":"—";next.textContent=p&&Number.isInteger(qty)&&qty>0?(movement==="in"?old+qty:old-qty)+" PCS":"—";next.style.color=p&&Number.isInteger(qty)&&qty>0&&movement==="out"&&qty>old?"#ffaaa0":"#9fe0a6"};
+ form.elements.code.addEventListener("change",update);form.elements.movement.addEventListener("change",update);quantity.addEventListener("input",update);
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const p=currentProducts.find(x=>x.code===form.elements.code.value),qty=Number(quantity.value),movement=form.elements.movement.value,reason=form.elements.reason.value;
+  if(!p||!Number.isInteger(qty)||qty<=0||!reason)return;
+  const old=Number(p.stock)||0,newStock=movement==="in"?old+qty:old-qty;
+  if(movement==="out"&&qty>old){alert("Stock Out quantity cannot be greater than current stock.");return;}
+  const change=newStock-old,entry={date:new Date().toISOString(),code:p.code,name:p.name,oldStock:old,newStock,change,reason:(movement==="in"?"Stock In":"Stock Out")+" — "+reason};
+  const button=form.querySelector('button[type="submit"]');button.disabled=true;button.textContent="SAVING...";
+  try{
+   await saveStockChangeToDatabase({...p,stock:newStock},entry);
+   p.stock=newStock;
+   const rows=readStockHistory();rows.push(entry);localStorage.setItem(STOCK_HISTORY_KEY,JSON.stringify(rows));
+   const saved=readStockOverrides();saved[p.code]=newStock;localStorage.setItem(STOCK_OVERRIDES_KEY,JSON.stringify(saved));
+   renderCategories();renderStockHistory();
+  }catch(error){alert("Could not save stock movement: "+error.message);button.disabled=false;button.textContent="SAVE STOCK MOVEMENT";}
+ });
+ applyLanguage();
 }
 
 function renderProducts(list) {
