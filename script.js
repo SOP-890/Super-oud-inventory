@@ -476,27 +476,28 @@ function renderStockHistory(){
  result.innerHTML=`<section class="stock-history-panel"><h3>RECORD STOCK MOVEMENT</h3><p class="stock-history-note">Choose Stock In to add received items or Stock Out to record items leaving the warehouse. The system will calculate the new stock automatically.</p>
  <form id="stockChangeForm" class="stock-change-form">
  <label>Item<select name="code" required><option value="">Select item</option>${options}</select></label>
+ <label>Branch<select name="branch" required>${SUPER_OUD_BRANCHES.map(b=>'<option value="'+b.code+'">'+b.code+' — '+b.name+'</option>').join("")}</select></label>
  <label>Movement Type<select name="movement" required><option value="in">Stock In (+)</option><option value="out">Stock Out (−)</option></select></label>
- <div class="stock-current-box"><span>Current Stock</span><strong id="currentStockValue">—</strong></div>
+ <div class="stock-current-box"><span>Selected Branch Stock</span><strong id="currentStockValue">—</strong></div>
  <label>Quantity (PCS)<input name="quantity" type="number" min="1" step="1" required placeholder="Enter quantity"></label>
- <div class="stock-current-box"><span>New Stock After Movement</span><strong id="newStockValue">—</strong></div>
+ <div class="stock-current-box"><span>Total Stock After Movement (All Branches)</span><strong id="newStockValue">—</strong></div>
  <label>Reason<select name="reason" required><option value="">Select reason</option><option>New Stock Received</option><option>Sales / Order</option><option>Customer Return</option><option>Damage / Loss</option><option>Warehouse Use</option><option>Other</option></select></label>
  <button type="submit" class="save-stock-btn">SAVE STOCK MOVEMENT</button></form></section>
  <section class="stock-history-list"><div class="stock-history-list-heading"><h3>STOCK MOVEMENT RECORDS</h3><span>${history.length} records</span></div>
  ${history.length?history.slice().reverse().map(e=>`<article class="stock-history-entry"><div class="stock-history-entry-top"><strong>${e.name}</strong><span>${e.code}</span></div><div class="stock-history-values"><span>OLD: <b>${e.oldStock} PCS</b></span><span>NEW: <b>${e.newStock} PCS</b></span><span class="${e.change>=0?"stock-increase":"stock-decrease"}">${e.change>0?"+":""}${e.change} PCS</span></div><div class="stock-history-meta">${e.reason} · ${e.date}</div></article>`).join(""):'<div class="empty-state">No stock movements recorded yet.</div>'}</section>`;
  const form=document.getElementById("stockChangeForm"),current=document.getElementById("currentStockValue"),next=document.getElementById("newStockValue"),quantity=form.elements.quantity;
- const update=()=>{const p=currentProducts.find(x=>x.code===form.elements.code.value),qty=Number(quantity.value),movement=form.elements.movement.value;const old=p?Number(p.stock)||0:0;current.textContent=p?old+" PCS":"—";next.textContent=p&&Number.isInteger(qty)&&qty>0?(movement==="in"?old+qty:old-qty)+" PCS":"—";next.style.color=p&&Number.isInteger(qty)&&qty>0&&movement==="out"&&qty>old?"#ffaaa0":"#9fe0a6"};
- form.elements.code.addEventListener("change",update);form.elements.movement.addEventListener("change",update);quantity.addEventListener("input",update);
+ const update=()=>{const p=currentProducts.find(x=>x.code===form.elements.code.value),qty=Number(quantity.value),movement=form.elements.movement.value,branch=form.elements.branch.value;const old=p?Number(p.stock)||0:0,branchOld=p?branchStock(p.code,branch):0;current.textContent=p?branchOld+" PCS":"—";next.textContent=p&&Number.isInteger(qty)&&qty>0?(movement==="in"?old+qty:old-qty)+" PCS":"—";next.style.color=p&&Number.isInteger(qty)&&qty>0&&movement==="out"&&qty>branchOld?"#ffaaa0":"#9fe0a6"};
+ form.elements.code.addEventListener("change",update);form.elements.branch.addEventListener("change",update);form.elements.movement.addEventListener("change",update);quantity.addEventListener("input",update);
  form.addEventListener("submit",async event=>{
   event.preventDefault();
   const p=currentProducts.find(x=>x.code===form.elements.code.value),qty=Number(quantity.value),movement=form.elements.movement.value,reason=form.elements.reason.value;
   if(!p||!Number.isInteger(qty)||qty<=0||!reason)return;
   const old=Number(p.stock)||0,newStock=movement==="in"?old+qty:old-qty;
-  if(movement==="out"&&qty>old){alert("Stock Out quantity cannot be greater than current stock.");return;}
+  const branch=form.elements.branch.value,branchOld=branchStock(p.code,branch);if(movement==="out"&&qty>branchOld){alert("Stock Out quantity cannot be greater than stock available at the selected branch.");return;}
   const change=newStock-old,entry={date:new Date().toISOString(),code:p.code,name:p.name,oldStock:old,newStock,change,reason:(movement==="in"?"Stock In":"Stock Out")+" — "+reason};
   const button=form.querySelector('button[type="submit"]');button.disabled=true;button.textContent="SAVING...";
   try{
-   await saveStockChangeToDatabase({...p,stock:newStock},entry);
+   const {data,error}=await sharedDb.rpc("adjust_inventory_branch_stock",{p_product_code:p.code,p_branch_code:branch,p_quantity:qty,p_movement:movement,p_reason:reason});if(error)throw error;p.stock=Number(data.total_stock);const refreshed=await sharedDb.from("inventory_branch_stock").select("product_code,branch_code,stock");if(refreshed.error)throw refreshed.error;branchStockRows=refreshed.data||[];
    p.stock=newStock;
    const rows=readStockHistory();rows.push(entry);localStorage.setItem(STOCK_HISTORY_KEY,JSON.stringify(rows));
    const saved=readStockOverrides();saved[p.code]=newStock;localStorage.setItem(STOCK_OVERRIDES_KEY,JSON.stringify(saved));
