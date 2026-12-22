@@ -498,9 +498,7 @@ function renderStockHistory(){
   const button=form.querySelector('button[type="submit"]');button.disabled=true;button.textContent="SAVING...";
   try{
    const {data,error}=await sharedDb.rpc("adjust_inventory_branch_stock",{p_product_code:p.code,p_branch_code:branch,p_quantity:qty,p_movement:movement,p_reason:reason});if(error)throw error;p.stock=Number(data.total_stock);const refreshed=await sharedDb.from("inventory_branch_stock").select("product_code,branch_code,stock");if(refreshed.error)throw refreshed.error;branchStockRows=refreshed.data||[];
-   p.stock=newStock;
    const rows=readStockHistory();rows.push(entry);localStorage.setItem(STOCK_HISTORY_KEY,JSON.stringify(rows));
-   const saved=readStockOverrides();saved[p.code]=newStock;localStorage.setItem(STOCK_OVERRIDES_KEY,JSON.stringify(saved));
    renderCategories();renderStockHistory();
   }catch(error){alert("Could not save stock movement: "+error.message);button.disabled=false;button.textContent="SAVE STOCK MOVEMENT";}
  });
