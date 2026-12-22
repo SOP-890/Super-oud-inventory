@@ -86,3 +86,24 @@ begin
 end; $$;
 revoke all on function public.transfer_inventory_between_branches(text,text,text,integer,text) from public,anon;
 grant execute on function public.transfer_inventory_between_branches(text,text,text,integer,text) to authenticated;
+
+create or replace function public.adjust_inventory_branch_stock(p_product_code text,p_branch_code text,p_quantity integer,p_movement text,p_reason text)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare v_total integer;v_branch integer;v_new_total integer;v_new_branch integer;v_name text;v_change integer;
+begin
+ if auth.uid() is null or not exists(select 1 from public.inventory_admins where user_id=auth.uid()) then raise exception 'Only approved inventory admins can adjust stock'; end if;
+ if p_quantity is null or p_quantity<1 or p_movement not in ('in','out') then raise exception 'Invalid stock movement'; end if;
+ if not exists(select 1 from public.inventory_branches where code=p_branch_code) then raise exception 'Branch not found'; end if;
+ select name,stock into v_name,v_total from public.inventory_products where code=p_product_code for update;
+ if v_name is null then raise exception 'Product not found'; end if;
+ insert into public.inventory_branch_stock(product_code,branch_code,stock) values(p_product_code,p_branch_code,0) on conflict(product_code,branch_code) do nothing;
+ select stock into v_branch from public.inventory_branch_stock where product_code=p_product_code and branch_code=p_branch_code for update;
+ if p_movement='out' and p_quantity>v_branch then raise exception 'Insufficient stock at selected branch. Available: %',v_branch; end if;
+ v_change:=case when p_movement='in' then p_quantity else -p_quantity end;v_new_branch:=v_branch+v_change;v_new_total:=v_total+v_change;
+ update public.inventory_branch_stock set stock=v_new_branch,updated_at=now() where product_code=p_product_code and branch_code=p_branch_code;
+ update public.inventory_products set stock=v_new_total,status=case when v_new_total>0 then 'AVAILABLE' else 'NOT AVAILABLE' end,updated_at=now() where code=p_product_code;
+ insert into public.inventory_stock_history(code,name,old_stock,new_stock,change,reason,created_by) values(p_product_code,v_name,v_total,v_new_total,v_change,(case when p_movement='in' then 'Stock In — ' else 'Stock Out — ' end)||p_branch_code||' — '||coalesce(nullif(trim(p_reason),''),'Other'),auth.uid());
+ return jsonb_build_object('branch_stock',v_new_branch,'total_stock',v_new_total);
+end; $$;
+revoke all on function public.adjust_inventory_branch_stock(text,text,integer,text,text) from public,anon;
+grant execute on function public.adjust_inventory_branch_stock(text,text,integer,text,text) to authenticated;
