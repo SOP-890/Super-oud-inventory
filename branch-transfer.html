@@ -25,19 +25,25 @@
 <main id="transferApp" hidden>
 <section class="branch-panel">
  <h2>TRANSFER STOCK BETWEEN BRANCHES</h2>
- <p class="branch-note">Choose an item and branches. Stock is deducted from the source branch and added to the destination branch after confirmation.</p>
+ <p class="branch-note">Add one or many items to the same transfer receipt. All items will move from the selected source branch to the destination branch.</p>
  <form id="transferForm" class="branch-form">
-  <label>Product / Item Code<select name="code" required><option value="">Loading products...</option></select></label>
-  <label>Transfer Quantity (PCS)<input name="quantity" type="number" min="1" step="1" placeholder="Enter quantity" required></label>
   <label>From Branch<select name="from" required></select></label>
   <label>To Branch<select name="to" required><option value="">Select destination branch</option></select></label>
-  <div class="branch-stock"><span>Available at Source</span><strong id="sourceStock">— PCS</strong></div>
-  <div class="branch-stock"><span>Current at Destination</span><strong id="destinationStock">— PCS</strong></div>
+  <div id="transferItems" style="grid-column:1/-1;display:grid;gap:12px">
+   <div class="transfer-line" data-line="1" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(100px,1fr) auto;gap:10px;align-items:end;padding:13px;border:1px solid #66552c;border-radius:9px">
+    <label>Product / Item Code<select class="item-code-select" required><option value="">Loading products...</option></select></label>
+    <label>Quantity (PCS)<input class="item-quantity" type="number" min="1" step="1" placeholder="Quantity" required></label>
+    <button type="button" class="branch-action remove-line" disabled>REMOVE</button>
+    <div class="line-stock" style="grid-column:1/-1;color:#c3b99f;font-size:12px">Available at source: — PCS</div>
+   </div>
+  </div>
+  <button type="button" id="addTransferItem" class="branch-action" style="grid-column:1/-1">＋ ADD ANOTHER ITEM</button>
+  <div class="branch-stock"><span>From Branch</span><strong id="fromBranchName">—</strong></div>
+  <div class="branch-stock"><span>To Branch</span><strong id="toBranchName">—</strong></div>
   <label style="grid-column:1/-1">Transfer Note (Optional)<input name="note" maxlength="200" placeholder="e.g. Branch replenishment"></label>
-  <button class="branch-submit" type="submit">CONFIRM TRANSFER & CREATE RECEIPT</button>
+  <button class="branch-submit" type="submit">CONFIRM ALL ITEMS & CREATE RECEIPT</button>
   <p id="transferMessage" class="branch-message"></p>
- </form>
-</section>
+ </form></section>
 <section class="branch-panel"><h2>RECENT TRANSFER RECORDS</h2><p class="branch-note">Latest 20 completed transfers.</p><div id="transferHistory">Loading...</div></section>
 <section id="receiptWrap" class="branch-receipt-wrap">
  <div class="receipt-actions"><button type="button" id="printReceipt">PRINT / SAVE PDF</button><button type="button" class="secondary" id="hideReceipt">CLOSE RECEIPT</button></div>
@@ -48,6 +54,6 @@
 <script src="./products.js?v=20261218-shared1"></script>
 <script src="./supabase-config.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./branch-transfer.js?v=20261222-1"></script>
+<script src="./branch-transfer.js?v=20261222-2"></script>
 </body>
 </html>
