@@ -109,6 +109,12 @@ $("loginForm").addEventListener("submit",async e=>{
 });
 $("transferForm").addEventListener("change",updateBalances);
 $("transferForm").addEventListener("submit",submitTransfer);
+$("addTransferItem").addEventListener("click",addTransferLine);
+$("transferItems").addEventListener("click",event=>{
+ const button=event.target.closest(".remove-line");if(!button)return;
+ if($("transferItems").querySelectorAll(".transfer-line").length>1)button.closest(".transfer-line").remove();
+ updateBalances();
+});
 $("printReceipt").addEventListener("click",()=>window.print());
 $("hideReceipt").addEventListener("click",()=>{$("receiptWrap").style.display="none";});
 start().catch(e=>{$("loginMessage").textContent=e.message;});
