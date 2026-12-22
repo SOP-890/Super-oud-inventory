@@ -1,0 +1,95 @@
+(() => {
+const BRANCHES=[
+ {code:"0001",name:"Main Branch"},{code:"0002",name:"Al-Shamkha Mall"},
+ {code:"0003",name:"Khalifa City"},{code:"0004",name:"Deer Fields Mall"},
+ {code:"0005",name:"Qatar Branch"},{code:"0006",name:"Villa Baniyas"},
+ {code:"0007",name:"Souk Baldiya"},{code:"0008",name:"Al-Shamkha Big Branch"},
+ {code:"0009",name:"Store"},{code:"0010",name:"Kuwait Branch"},
+ {code:"0011",name:"Expo"},{code:"0012",name:"Online Warehouse"}
+];
+let db=null,admin=null,productsList=[],stockRows=[];
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const branchName=code=>(BRANCHES.find(b=>b.code===code)||{name:code}).name;
+const stock=(code,branch)=>{const row=stockRows.find(x=>x.product_code===code&&x.branch_code===branch);return row?Number(row.stock)||0:0;};
+function showApp(){ $("loginPanel").hidden=true;$("transferApp").hidden=false; }
+async function checkAdmin(user){
+ const {data,error}=await db.from("inventory_admins").select("user_id").eq("user_id",user.id);
+ if(error)throw error;if(!data?.length)throw new Error("This account is not approved as an inventory admin.");admin=user;
+}
+async function loadData(){
+ const [{data:items,error:itemError},{data:branches,error:branchError},{data:rows,error:stockError}]=await Promise.all([
+  db.from("inventory_products").select("code,name,stock").order("code"),
+  db.from("inventory_branches").select("code,name").order("code"),
+  db.from("inventory_branch_stock").select("product_code,branch_code,stock")
+ ]);
+ if(itemError)throw itemError;if(branchError)throw branchError;if(stockError)throw stockError;
+ productsList=items||[];stockRows=rows||[];
+ const form=$("transferForm");
+ form.elements.code.innerHTML='<option value="">Select product</option>'+productsList.map(p=>'<option value="'+esc(p.code)+'">'+esc(p.code)+' — '+esc(p.name)+'</option>').join("");
+ const branchList=(branches?.length?branches:BRANCHES);
+ form.elements.from.innerHTML=branchList.map(b=>'<option value="'+esc(b.code)+'">'+esc(b.code)+' — '+esc(b.name)+'</option>').join("");
+ form.elements.to.innerHTML='<option value="">Select destination branch</option>'+branchList.map(b=>'<option value="'+esc(b.code)+'">'+esc(b.code)+' — '+esc(b.name)+'</option>').join("");
+ form.elements.from.value="0001";
+ updateBalances();await loadHistory();
+}
+function updateBalances(){
+ const f=$("transferForm"),code=f.elements.code.value,from=f.elements.from.value,to=f.elements.to.value;
+ $("sourceStock").textContent=code?stock(code,from).toLocaleString()+" PCS":"— PCS";
+ $("destinationStock").textContent=code?stock(code,to).toLocaleString()+" PCS":"— PCS";
+}
+async function loadHistory(){
+ const holder=$("transferHistory");
+ const {data,error}=await db.from("inventory_branch_transfers").select("id,created_at,product_code,product_name,from_branch,to_branch,quantity,note").order("created_at",{ascending:false}).limit(20);
+ if(error){holder.textContent="Could not load records: "+error.message;return;}
+ holder.innerHTML=data?.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;color:inherit"><thead><tr><th style="text-align:left;padding:9px">Receipt</th><th style="text-align:left;padding:9px">Product</th><th style="text-align:left;padding:9px">Route</th><th style="text-align:right;padding:9px">Qty</th><th style="text-align:left;padding:9px">Date</th></tr></thead><tbody>'+data.map(t=>'<tr style="border-top:1px solid #51452a"><td style="padding:9px">TR-'+String(t.id).padStart(6,"0")+'</td><td style="padding:9px">'+esc(t.product_name)+'<small style="display:block">'+esc(t.product_code)+'</small></td><td style="padding:9px">'+esc(branchName(t.from_branch))+' → '+esc(branchName(t.to_branch))+'</td><td style="padding:9px;text-align:right">'+Number(t.quantity).toLocaleString()+' PCS</td><td style="padding:9px">'+new Date(t.created_at).toLocaleString()+'</td></tr>').join("")+'</tbody></table></div>':'<p>No transfers recorded yet.</p>';
+}
+function showReceipt(t){
+ const when=new Date(t.created_at||Date.now());
+ const product=productsList.find(p=>p.code===t.product_code);
+ $("receiptPaper").innerHTML=`
+ <header class="receipt-head"><div><h2>SUPER OUD PERFUMES</h2><p>INVENTORY · OFFICIAL STOCK TRANSFER</p><p>Branch Transfer Receipt</p></div><img src="./logo.png" alt="Super Oud"></header>
+ <h3 class="receipt-title">STOCK TRANSFER RECEIPT</h3>
+ <table class="receipt-meta"><tr><td>Receipt No.</td><td>TR-${String(t.id).padStart(6,"0")}</td><td>Date & Time</td><td>${esc(when.toLocaleString())}</td></tr><tr><td>Prepared By</td><td>${esc(admin?.email||"Inventory Admin")}</td><td>Status</td><td>TRANSFER COMPLETED</td></tr></table>
+ <table class="receipt-details"><thead><tr><th>Item Code</th><th>Product Name</th><th>From Branch</th><th>To Branch</th><th>Quantity</th></tr></thead><tbody><tr><td>${esc(t.product_code)}</td><td>${esc(t.product_name)}</td><td>${esc(branchName(t.from_branch))}</td><td>${esc(branchName(t.to_branch))}</td><td><strong>${Number(t.quantity).toLocaleString()} PCS</strong></td></tr></tbody></table>
+ <table class="receipt-meta"><tr><td>Note</td><td colspan="3">${esc(t.note||"—")}</td></tr><tr><td>Item Total Stock</td><td colspan="3">${product?Number(product.stock).toLocaleString()+" PCS (catalogue total)":"See branch inventory"}</td></tr></table>
+ <div class="receipt-signatures"><div>Prepared By / Signature</div><div>Received By / Signature</div></div>
+ <footer class="receipt-footer">SUPER OUD PERFUMES · Please keep this receipt for your records.</footer>`;
+ $("receiptWrap").style.display="block";$("receiptWrap").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function submitTransfer(event){
+ event.preventDefault();const f=event.currentTarget,code=f.elements.code.value,from=f.elements.from.value,to=f.elements.to.value,qty=Number(f.elements.quantity.value),note=f.elements.note.value.trim(),msg=$("transferMessage"),button=f.querySelector('button[type="submit"]');
+ msg.textContent="";
+ if(!code||!from||!to||from===to||!Number.isInteger(qty)||qty<1){msg.textContent="Choose an item, two different branches and a valid quantity.";return;}
+ if(qty>stock(code,from)){msg.textContent="Not enough stock at the selected source branch.";return;}
+ button.disabled=true;button.textContent="TRANSFERRING...";
+ try{
+  const {data,error}=await db.rpc("transfer_inventory_between_branches",{p_product_code:code,p_from_branch:from,p_to_branch:to,p_quantity:qty,p_note:note||null});
+  if(error)throw error;
+  const p=productsList.find(x=>x.code===code);
+  const receipt={id:data,created_at:new Date().toISOString(),product_code:code,product_name:p?.name||code,from_branch:from,to_branch:to,quantity:qty,note};
+  const {data:updated,error:refreshError}=await db.from("inventory_branch_stock").select("product_code,branch_code,stock");
+  if(refreshError)throw refreshError;stockRows=updated||[];
+  msg.textContent="Transfer completed. Receipt created below.";
+  f.elements.quantity.value="";f.elements.note.value="";updateBalances();showReceipt(receipt);await loadHistory();
+ }catch(error){msg.textContent="Transfer failed: "+(error.message||"Please try again.");}
+ finally{button.disabled=false;button.textContent="CONFIRM TRANSFER & CREATE RECEIPT";}
+}
+async function start(){
+ if(!window.supabase||!window.SUPER_OUD_SUPABASE_URL||!window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY){$("loginMessage").textContent="Supabase configuration is missing.";return;}
+ db=window.supabase.createClient(window.SUPER_OUD_SUPABASE_URL,window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY);
+ const {data:{session}}=await db.auth.getSession();
+ if(session){try{await checkAdmin(session.user);showApp();await loadData();}catch(e){$("loginMessage").textContent=e.message;$("loginPanel").hidden=false;}}
+}
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();const f=e.currentTarget,button=f.querySelector("button"),msg=$("loginMessage");button.disabled=true;msg.textContent="Signing in...";
+ try{const {data,error}=await db.auth.signInWithPassword({email:f.elements.email.value.trim(),password:f.elements.password.value});if(error)throw error;await checkAdmin(data.user);showApp();await loadData();}
+ catch(error){msg.textContent=error.message;}
+ finally{button.disabled=false;}
+});
+$("transferForm").addEventListener("change",updateBalances);
+$("transferForm").addEventListener("submit",submitTransfer);
+$("printReceipt").addEventListener("click",()=>window.print());
+$("hideReceipt").addEventListener("click",()=>{$("receiptWrap").style.display="none";});
+start().catch(e=>{$("loginMessage").textContent=e.message;});
+})();
