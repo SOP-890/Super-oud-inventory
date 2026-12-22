@@ -58,18 +58,17 @@ async function loadHistory(){
  if(error){holder.textContent="Could not load records: "+error.message;return;}
  holder.innerHTML=data?.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;color:inherit"><thead><tr><th style="text-align:left;padding:9px">Receipt</th><th style="text-align:left;padding:9px">Product</th><th style="text-align:left;padding:9px">Route</th><th style="text-align:right;padding:9px">Qty</th><th style="text-align:left;padding:9px">Date</th></tr></thead><tbody>'+data.map(t=>'<tr style="border-top:1px solid #51452a"><td style="padding:9px">TR-'+String(t.id).padStart(6,"0")+'</td><td style="padding:9px">'+esc(t.product_name)+'<small style="display:block">'+esc(t.product_code)+'</small></td><td style="padding:9px">'+esc(branchName(t.from_branch))+' → '+esc(branchName(t.to_branch))+'</td><td style="padding:9px;text-align:right">'+Number(t.quantity).toLocaleString()+' PCS</td><td style="padding:9px">'+new Date(t.created_at).toLocaleString()+'</td></tr>').join("")+'</tbody></table></div>':'<p>No transfers recorded yet.</p>';
 }
-function showReceipt(t){
- const when=new Date(t.created_at||Date.now());
- const product=productsList.find(p=>p.code===t.product_code);
- $("receiptPaper").innerHTML=`
- <header class="receipt-head"><div><h2>SUPER OUD PERFUMES</h2><p>INVENTORY · OFFICIAL STOCK TRANSFER</p><p>Branch Transfer Receipt</p></div><img src="./logo.png" alt="Super Oud"></header>
- <h3 class="receipt-title">STOCK TRANSFER RECEIPT</h3>
- <table class="receipt-meta"><tr><td>Receipt No.</td><td>TR-${String(t.id).padStart(6,"0")}</td><td>Date & Time</td><td>${esc(when.toLocaleString())}</td></tr><tr><td>Prepared By</td><td>${esc(admin?.email||"Inventory Admin")}</td><td>Status</td><td>TRANSFER COMPLETED</td></tr></table>
- <table class="receipt-details"><thead><tr><th>Item Code</th><th>Product Name</th><th>From Branch</th><th>To Branch</th><th>Quantity</th></tr></thead><tbody><tr><td>${esc(t.product_code)}</td><td>${esc(t.product_name)}</td><td>${esc(branchName(t.from_branch))}</td><td>${esc(branchName(t.to_branch))}</td><td><strong>${Number(t.quantity).toLocaleString()} PCS</strong></td></tr></tbody></table>
- <table class="receipt-meta"><tr><td>Note</td><td colspan="3">${esc(t.note||"—")}</td></tr><tr><td>Item Total Stock</td><td colspan="3">${product?Number(product.stock).toLocaleString()+" PCS (catalogue total)":"See branch inventory"}</td></tr></table>
- <div class="receipt-signatures"><div>Prepared By / Signature</div><div>Received By / Signature</div></div>
- <footer class="receipt-footer">SUPER OUD PERFUMES · Please keep this receipt for your records.</footer>`;
- $("receiptWrap").style.display="block";$("receiptWrap").scrollIntoView({behavior:"smooth",block:"start"});
+function showReceipt(receipt){
+ const when=new Date(receipt.created_at||Date.now()),lines=receipt.items||[];
+ const body=lines.map((item,index)=>'<tr><td>'+(index+1)+'</td><td>'+esc(item.product_code)+'</td><td>'+esc(item.product_name)+'</td><td><strong>'+Number(item.quantity).toLocaleString()+' PCS</strong></td><td>TR-'+String(item.id).padStart(6,'0')+'</td></tr>').join('');
+ const total=lines.reduce((sum,x)=>sum+Number(x.quantity),0);
+ $('receiptPaper').innerHTML='<header class="receipt-head"><div><h2>SUPER OUD PERFUMES</h2><p>INVENTORY · OFFICIAL STOCK TRANSFER</p><p>Branch Transfer Receipt</p></div><img src="./logo.png" alt="Super Oud"></header>'
+ +'<h3 class="receipt-title">STOCK TRANSFER RECEIPT</h3>'
+ +'<table class="receipt-meta"><tr><td>Receipt No.</td><td>BTR-'+String(receipt.id).padStart(6,'0')+'</td><td>Date & Time</td><td>'+esc(when.toLocaleString())+'</td></tr><tr><td>Prepared By</td><td>'+esc(admin?.email||'Inventory Admin')+'</td><td>Status</td><td>TRANSFER COMPLETED</td></tr><tr><td>From Branch</td><td>'+esc(branchName(receipt.from_branch))+'</td><td>To Branch</td><td>'+esc(branchName(receipt.to_branch))+'</td></tr></table>'
+ +'<table class="receipt-details"><thead><tr><th>#</th><th>Item Code</th><th>Product Name</th><th>Quantity</th><th>Transfer Ref.</th></tr></thead><tbody>'+body+'</tbody><tfoot><tr><th colspan="3" style="text-align:right">TOTAL PCS</th><th colspan="2">'+total.toLocaleString()+' PCS</th></tr></tfoot></table>'
+ +'<table class="receipt-meta"><tr><td>Note</td><td colspan="3">'+esc(receipt.note||'—')+'</td></tr><tr><td>Items</td><td colspan="3">'+lines.length+' product line(s)</td></tr></table>'
+ +'<div class="receipt-signatures"><div>Prepared By / Signature</div><div>Received By / Signature</div></div><footer class="receipt-footer">SUPER OUD PERFUMES · Please keep this receipt for your records.</footer>';
+ $('receiptWrap').style.display='block';$('receiptWrap').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function submitTransfer(event){
  event.preventDefault();const f=event.currentTarget,code=f.elements.code.value,from=f.elements.from.value,to=f.elements.to.value,qty=Number(f.elements.quantity.value),note=f.elements.note.value.trim(),msg=$("transferMessage"),button=f.querySelector('button[type="submit"]');
