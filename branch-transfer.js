@@ -33,10 +33,24 @@ async function loadData(){
  form.elements.from.value="0001";
  updateBalances();await loadHistory();
 }
+function fillProductSelect(select){
+ select.innerHTML='<option value="">Select product</option>'+productsList.map(p=>'<option value="'+esc(p.code)+'">'+esc(p.code)+' — '+esc(p.name)+'</option>').join("");
+}
 function updateBalances(){
- const f=$("transferForm"),code=f.elements.code.value,from=f.elements.from.value,to=f.elements.to.value;
- $("sourceStock").textContent=code?stock(code,from).toLocaleString()+" PCS":"— PCS";
- $("destinationStock").textContent=code?stock(code,to).toLocaleString()+" PCS":"— PCS";
+ const f=$("transferForm"),from=f.elements.from.value,to=f.elements.to.value;
+ $("fromBranchName").textContent=branchName(from);
+ $("toBranchName").textContent=to?branchName(to):"Select destination";
+ $("transferItems").querySelectorAll(".transfer-line").forEach(line=>{
+  const code=line.querySelector(".item-code-select").value;
+  line.querySelector(".line-stock").textContent=code?"Available at source: "+stock(code,from).toLocaleString()+" PCS":"Select a product to see source stock.";
+ });
+}
+function addTransferLine(){
+ const holder=$("transferItems"),line=document.createElement("div");
+ line.className="transfer-line";
+ line.style.cssText="display:grid;grid-template-columns:minmax(0,2fr) minmax(100px,1fr) auto;gap:10px;align-items:end;padding:13px;border:1px solid #66552c;border-radius:9px";
+ line.innerHTML='<label>Product / Item Code<select class="item-code-select" required></select></label><label>Quantity (PCS)<input class="item-quantity" type="number" min="1" step="1" placeholder="Quantity" required></label><button type="button" class="branch-action remove-line">REMOVE</button><div class="line-stock" style="grid-column:1/-1;color:#c3b99f;font-size:12px">Select a product to see source stock.</div>';
+ fillProductSelect(line.querySelector(".item-code-select"));holder.appendChild(line);updateBalances();
 }
 async function loadHistory(){
  const holder=$("transferHistory");
