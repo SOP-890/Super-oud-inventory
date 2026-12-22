@@ -26,7 +26,7 @@ async function loadData(){
  if(itemError)throw itemError;if(branchError)throw branchError;if(stockError)throw stockError;
  productsList=items||[];stockRows=rows||[];
  const form=$("transferForm");
- form.elements.code.innerHTML='<option value="">Select product</option>'+productsList.map(p=>'<option value="'+esc(p.code)+'">'+esc(p.code)+' — '+esc(p.name)+'</option>').join("");
+ fillProductSelect(form.querySelector(".item-code-select"));
  const branchList=(branches?.length?branches:BRANCHES);
  form.elements.from.innerHTML=branchList.map(b=>'<option value="'+esc(b.code)+'">'+esc(b.code)+' — '+esc(b.name)+'</option>').join("");
  form.elements.to.innerHTML='<option value="">Select destination branch</option>'+branchList.map(b=>'<option value="'+esc(b.code)+'">'+esc(b.code)+' — '+esc(b.name)+'</option>').join("");
