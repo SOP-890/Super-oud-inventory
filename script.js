@@ -216,7 +216,7 @@ function renderCategories() {
         return list.length > 0;
     }).length;
     holder.innerHTML = `
-      <button class="category-btn history-filter ${activeCategory === "Branch Transfer" ? "active" : ""}" data-category="Branch Transfer"><strong>BRANCH TRANSFER</strong><span>Move stock between 12 branches</span></button>
+      <a class="category-btn history-filter branch-transfer-link" href="./branch-transfer.html"><strong>BRANCH TRANSFER ↗</strong><span>Open separate transfer page · Create & print receipt</span></a>
       <button class="category-btn history-filter ${activeCategory === "Stock History" ? "active" : ""}" data-category="Stock History"><strong>Stock In / Stock Out</strong><span>${historyCount} transactions recorded</span></button>
       <button class="category-btn location-filter ${activeCategory === "Storage Location" ? "active" : ""}" data-category="Storage Location">
         <strong>Storage Location</strong><span>${locationCount} items with locations</span>
