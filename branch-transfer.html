@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Branch Transfer | Super Oud Inventory</title>
+<link rel="icon" type="image/png" href="./favicon.png">
+<link rel="stylesheet" href="./style.css?v=20261222-branch-transfer">
+<style>
+.branch-page{max-width:1050px;margin:28px auto;padding:0 18px 50px}.branch-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.branch-brand{display:flex;align-items:center;gap:12px}.branch-brand img{width:58px;height:58px;object-fit:contain;background:#fff;border-radius:10px;padding:4px}.branch-brand h1{font-size:clamp(22px,4vw,34px);margin:0;color:#d7b34b}.branch-brand p{margin:4px 0 0;color:#b9ae96;font-size:12px;letter-spacing:1.4px}.branch-back,.branch-action{border:1px solid #b99a48;background:#211d14;color:#f4e8c9;padding:11px 16px;border-radius:8px;text-decoration:none;font-weight:700;cursor:pointer}.branch-panel{background:#17150f;border:1px solid #66552c;border-radius:14px;padding:22px;margin:18px 0;color:#f5edda}.branch-panel h2{margin:0 0 8px;color:#d7b34b;font-size:20px}.branch-note{color:#c3b99f;font-size:13px;margin:0 0 20px}.branch-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.branch-form label{display:flex;flex-direction:column;gap:7px;font-size:13px;color:#e8d9b4;font-weight:600}.branch-form input,.branch-form select{width:100%;box-sizing:border-box;background:#0d0c09;color:#fff;border:1px solid #66552c;border-radius:7px;padding:12px;font:inherit}.branch-stock{background:#242014;border:1px solid #6d5a2b;border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}.branch-stock strong{color:#e3bd58;font-size:18px}.branch-submit{grid-column:1/-1;background:#d7b34b;color:#17130a;border:0;border-radius:8px;padding:14px;font-weight:800;cursor:pointer}.branch-submit:disabled{opacity:.6;cursor:wait}.branch-message{grid-column:1/-1;color:#f0c46b;min-height:18px}.branch-receipt-wrap{display:none}.receipt-paper{background:#fff;color:#171717;max-width:760px;margin:0 auto;padding:34px;border:1px solid #ddd}.receipt-head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #b99a48;padding-bottom:16px}.receipt-head img{width:86px;height:86px;object-fit:contain}.receipt-head h2{color:#30230d;margin:0;font-size:24px}.receipt-head p{margin:5px 0;color:#555;font-size:12px}.receipt-title{text-align:center;font-size:22px;letter-spacing:2px;margin:24px 0;color:#2a2114}.receipt-meta,.receipt-details{width:100%;border-collapse:collapse;margin:12px 0 20px}.receipt-meta td,.receipt-details th,.receipt-details td{border:1px solid #ccc;padding:10px;text-align:left;font-size:13px}.receipt-meta td:first-child{font-weight:700;width:25%;background:#f6f2e9}.receipt-details th{background:#eee7d8}.receipt-signatures{display:grid;grid-template-columns:1fr 1fr;gap:70px;margin-top:65px}.receipt-signatures div{border-top:1px solid #333;padding-top:8px;text-align:center;font-size:12px}.receipt-footer{text-align:center;border-top:1px solid #bbb;margin-top:28px;padding-top:12px;color:#555;font-size:11px}.receipt-actions{display:flex;justify-content:center;gap:12px;margin:16px 0 24px;flex-wrap:wrap}.receipt-actions button{background:#d7b34b;color:#17130a;border:0;border-radius:7px;padding:12px 18px;font-weight:800;cursor:pointer}.receipt-actions .secondary{background:#29251b;color:#f5edda;border:1px solid #b99a48}.branch-login{max-width:440px;margin:70px auto}.branch-login form{display:grid;gap:12px}.branch-login input{padding:12px;border-radius:7px;background:#0d0c09;color:#fff;border:1px solid #66552c}.branch-login button{padding:13px;background:#d7b34b;border:0;border-radius:7px;font-weight:800;cursor:pointer}
+@media(max-width:650px){.branch-top{align-items:flex-start;flex-direction:column}.branch-form{grid-template-columns:1fr}.branch-submit,.branch-message{grid-column:auto}.receipt-paper{padding:18px}.receipt-head h2{font-size:19px}.receipt-signatures{gap:30px}}
+@media print{body{background:#fff!important}.branch-top,.branch-panel,.receipt-actions,.branch-login{display:none!important}.branch-page{margin:0;padding:0;max-width:none}.branch-receipt-wrap{display:block!important}.receipt-paper{border:0;margin:0;max-width:none;padding:12mm;box-shadow:none}.receipt-title{margin:18px 0}.receipt-signatures{margin-top:55px}@page{size:A4;margin:10mm}}
+</style>
+</head>
+<body>
+<div class="branch-page">
+<header class="branch-top">
+ <div class="branch-brand"><img src="./logo.png" alt="Super Oud logo"><div><h1>SUPER OUD</h1><p>INVENTORY · BRANCH TRANSFER</p></div></div>
+ <a class="branch-back" href="./index.html">← BACK TO ADMIN</a>
+</header>
+<section id="loginPanel" class="branch-panel branch-login">
+ <h2>ADMIN LOGIN</h2><p class="branch-note">Sign in with your approved inventory admin account.</p>
+ <form id="loginForm"><input name="email" type="email" placeholder="Admin email" required><input name="password" type="password" placeholder="Password" required><button class="branch-submit" type="submit">SIGN IN</button><p id="loginMessage" class="branch-message"></p></form>
+</section>
+<main id="transferApp" hidden>
+<section class="branch-panel">
+ <h2>TRANSFER STOCK BETWEEN BRANCHES</h2>
+ <p class="branch-note">Choose an item and branches. Stock is deducted from the source branch and added to the destination branch after confirmation.</p>
+ <form id="transferForm" class="branch-form">
+  <label>Product / Item Code<select name="code" required><option value="">Loading products...</option></select></label>
+  <label>Transfer Quantity (PCS)<input name="quantity" type="number" min="1" step="1" placeholder="Enter quantity" required></label>
+  <label>From Branch<select name="from" required></select></label>
+  <label>To Branch<select name="to" required><option value="">Select destination branch</option></select></label>
+  <div class="branch-stock"><span>Available at Source</span><strong id="sourceStock">— PCS</strong></div>
+  <div class="branch-stock"><span>Current at Destination</span><strong id="destinationStock">— PCS</strong></div>
+  <label style="grid-column:1/-1">Transfer Note (Optional)<input name="note" maxlength="200" placeholder="e.g. Branch replenishment"></label>
+  <button class="branch-submit" type="submit">CONFIRM TRANSFER & CREATE RECEIPT</button>
+  <p id="transferMessage" class="branch-message"></p>
+ </form>
+</section>
+<section class="branch-panel"><h2>RECENT TRANSFER RECORDS</h2><p class="branch-note">Latest 20 completed transfers.</p><div id="transferHistory">Loading...</div></section>
+<section id="receiptWrap" class="branch-receipt-wrap">
+ <div class="receipt-actions"><button type="button" id="printReceipt">PRINT / SAVE PDF</button><button type="button" class="secondary" id="hideReceipt">CLOSE RECEIPT</button></div>
+ <article id="receiptPaper" class="receipt-paper"></article>
+</section>
+</main>
+</div>
+<script src="./products.js?v=20261218-shared1"></script>
+<script src="./supabase-config.js?v=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./branch-transfer.js?v=20261222-1"></script>
+</body>
+</html>
