@@ -71,22 +71,29 @@ function showReceipt(receipt){
  $('receiptWrap').style.display='block';$('receiptWrap').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function submitTransfer(event){
- event.preventDefault();const f=event.currentTarget,code=f.elements.code.value,from=f.elements.from.value,to=f.elements.to.value,qty=Number(f.elements.quantity.value),note=f.elements.note.value.trim(),msg=$("transferMessage"),button=f.querySelector('button[type="submit"]');
- msg.textContent="";
- if(!code||!from||!to||from===to||!Number.isInteger(qty)||qty<1){msg.textContent="Choose an item, two different branches and a valid quantity.";return;}
- if(qty>stock(code,from)){msg.textContent="Not enough stock at the selected source branch.";return;}
- button.disabled=true;button.textContent="TRANSFERRING...";
+ event.preventDefault();const f=event.currentTarget,from=f.elements.from.value,to=f.elements.to.value,note=f.elements.note.value.trim(),msg=$('transferMessage'),button=f.querySelector('button[type="submit"]');
+ msg.textContent='';
+ const lines=[...$('transferItems').querySelectorAll('.transfer-line')].map(line=>({code:line.querySelector('.item-code-select').value,quantity:Number(line.querySelector('.item-quantity').value)}));
+ if(!from||!to||from===to){msg.textContent='Choose two different branches.';return;}
+ if(!lines.length||lines.some(x=>!x.code||!Number.isInteger(x.quantity)||x.quantity<1)){msg.textContent='Select a product and enter a valid quantity for every row.';return;}
+ if(new Set(lines.map(x=>x.code)).size!==lines.length){msg.textContent='Each product can appear only once. Combine its quantity in one row.';return;}
+ for(const line of lines){if(line.quantity>stock(line.code,from)){const p=productsList.find(x=>x.code===line.code);msg.textContent='Not enough source stock for '+(p?.name||line.code)+'. Available: '+stock(line.code,from)+' PCS.';return;}}
+ button.disabled=true;button.textContent='TRANSFERRING ITEMS...';const completed=[];
  try{
-  const {data,error}=await db.rpc("transfer_inventory_between_branches",{p_product_code:code,p_from_branch:from,p_to_branch:to,p_quantity:qty,p_note:note||null});
-  if(error)throw error;
-  const p=productsList.find(x=>x.code===code);
-  const receipt={id:data,created_at:new Date().toISOString(),product_code:code,product_name:p?.name||code,from_branch:from,to_branch:to,quantity:qty,note};
-  const {data:updated,error:refreshError}=await db.from("inventory_branch_stock").select("product_code,branch_code,stock");
+  for(const line of lines){
+   const {data,error}=await db.rpc('transfer_inventory_between_branches',{p_product_code:line.code,p_from_branch:from,p_to_branch:to,p_quantity:line.quantity,p_note:note||null});
+   if(error)throw error;
+   const p=productsList.find(x=>x.code===line.code);completed.push({id:data,product_code:line.code,product_name:p?.name||line.code,quantity:line.quantity});
+  }
+  const {data:updated,error:refreshError}=await db.from('inventory_branch_stock').select('product_code,branch_code,stock');
   if(refreshError)throw refreshError;stockRows=updated||[];
-  msg.textContent="Transfer completed. Receipt created below.";
-  f.elements.quantity.value="";f.elements.note.value="";updateBalances();showReceipt(receipt);await loadHistory();
- }catch(error){msg.textContent="Transfer failed: "+(error.message||"Please try again.");}
- finally{button.disabled=false;button.textContent="CONFIRM TRANSFER & CREATE RECEIPT";}
+  msg.textContent='All '+completed.length+' item(s) transferred successfully. Receipt created below.';
+  $('transferItems').innerHTML='';addTransferLine();f.elements.note.value='';updateBalances();
+  showReceipt({id:completed[0].id,created_at:new Date().toISOString(),from_branch:from,to_branch:to,items:completed,note});await loadHistory();
+ }catch(error){
+  msg.textContent=completed.length?'Partial transfer: '+completed.length+' item(s) completed. Check Recent Transfer Records. Error: '+(error.message||'Unknown error'):'Transfer failed: '+(error.message||'Please try again.');
+  if(completed.length){showReceipt({id:completed[0].id,created_at:new Date().toISOString(),from_branch:from,to_branch:to,items:completed,note});await loadHistory();}
+ }finally{button.disabled=false;button.textContent='CONFIRM ALL ITEMS & CREATE RECEIPT';}
 }
 async function start(){
  if(!window.supabase||!window.SUPER_OUD_SUPABASE_URL||!window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY){$("loginMessage").textContent="Supabase configuration is missing.";return;}
