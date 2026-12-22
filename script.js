@@ -1,5 +1,20 @@
 const categoryOrder = ["Perfume","Body Spray","Room Spray","Dukhoon","Mattar","Collections","Gift Boxes"];
 const LOW_STOCK_LIMIT = 10;
+
+const SUPER_OUD_BRANCHES = [
+ {code:"0001",name:"Main Branch"},{code:"0002",name:"Al-Shamkha Mall"},
+ {code:"0003",name:"Khalifa City"},{code:"0004",name:"Deer Fields Mall"},
+ {code:"0005",name:"Qatar Branch"},{code:"0006",name:"Villa Baniyas"},
+ {code:"0007",name:"Souk Baldiya"},{code:"0008",name:"Al-Shamkha Big Branch"},
+ {code:"0009",name:"Store"},{code:"0010",name:"Kuwait Branch"},
+ {code:"0011",name:"Expo"},{code:"0012",name:"Online Warehouse"}
+];
+let branchStockRows = [];
+function branchStock(code, branchCode) {
+ const row=branchStockRows.find(x=>x.product_code===code&&x.branch_code===branchCode);
+ return row ? Number(row.stock)||0 : 0;
+}
+
 let activeCategory = "All";
 let currentProducts = Object.values(products);
 let selectedRack = null;
@@ -201,6 +216,7 @@ function renderCategories() {
         return list.length > 0;
     }).length;
     holder.innerHTML = `
+      <button class="category-btn history-filter ${activeCategory === "Branch Transfer" ? "active" : ""}" data-category="Branch Transfer"><strong>BRANCH TRANSFER</strong><span>Move stock between 12 branches</span></button>
       <button class="category-btn history-filter ${activeCategory === "Stock History" ? "active" : ""}" data-category="Stock History"><strong>Stock In / Stock Out</strong><span>${historyCount} transactions recorded</span></button>
       <button class="category-btn location-filter ${activeCategory === "Storage Location" ? "active" : ""}" data-category="Storage Location">
         <strong>Storage Location</strong><span>${locationCount} items with locations</span>
@@ -490,11 +506,65 @@ function renderStockHistory(){
  applyLanguage();
 }
 
+
+function renderBranchTransfer(){
+ const result=document.getElementById("result"),title=document.getElementById("catalogueTitle"),count=document.getElementById("productCount");
+ title.textContent="Branch Transfer";count.textContent="12 branches";
+ const branchOptions=SUPER_OUD_BRANCHES.map(b=>'<option value="'+b.code+'">'+b.code+' — '+b.name+'</option>').join("");
+ const itemOptions=currentProducts.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code))).map(p=>'<option value="'+String(p.code).replace(/"/g,'&quot;')+'">'+p.code+' — '+p.name+'</option>').join("");
+ result.innerHTML=`
+ <section class="stock-history-panel">
+  <h3>TRANSFER STOCK BETWEEN BRANCHES</h3>
+  <p class="stock-history-note">Select the source and destination branches. Stock will be deducted from the source and added to the destination after the transfer is confirmed.</p>
+  <form id="branchTransferForm" class="stock-change-form">
+   <label>Item<select name="code" required><option value="">Select item</option>${itemOptions}</select></label>
+   <label>From Branch<select name="from" required>${branchOptions}</select></label>
+   <div class="stock-current-box"><span>Available at Source</span><strong id="branchSourceStock">—</strong></div>
+   <label>To Branch<select name="to" required><option value="">Select destination</option>${branchOptions}</select></label>
+   <div class="stock-current-box"><span>Current at Destination</span><strong id="branchDestinationStock">—</strong></div>
+   <label>Transfer Quantity (PCS)<input name="quantity" type="number" min="1" step="1" required placeholder="Enter quantity"></label>
+   <label>Note (optional)<input name="note" maxlength="200" placeholder="e.g. Branch replenishment"></label>
+   <button type="submit" class="save-stock-btn">CONFIRM STOCK TRANSFER</button>
+  </form>
+ </section>
+ <section class="stock-history-list"><div class="stock-history-list-heading"><h3>BRANCH STOCK SUMMARY</h3></div>
+ <div class="stock-history-list-heading" style="display:block">${SUPER_OUD_BRANCHES.map(b=>'<p style="margin:8px 0"><strong>'+b.code+' — '+b.name+'</strong> <span style="float:right">'+branchStockRows.filter(x=>x.branch_code===b.code).reduce((s,x)=>s+(Number(x.stock)||0),0).toLocaleString()+' PCS</span></p>').join("")}</div></section>
+ <section class="stock-history-list"><div class="stock-history-list-heading"><h3>RECENT TRANSFERS</h3><span>Latest 30</span></div><div id="branchTransferHistory">Loading...</div></section>`;
+ const form=document.getElementById("branchTransferForm"),source=document.getElementById("branchSourceStock"),destination=document.getElementById("branchDestinationStock");
+ const update=()=>{const code=form.elements.code.value,from=form.elements.from.value,to=form.elements.to.value;source.textContent=code?branchStock(code,from)+" PCS":"—";destination.textContent=code?branchStock(code,to)+" PCS":"—";};
+ form.elements.code.addEventListener("change",update);form.elements.from.addEventListener("change",update);form.elements.to.addEventListener("change",update);
+ form.elements.from.value="0001";update();
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const code=form.elements.code.value,from=form.elements.from.value,to=form.elements.to.value,quantity=Number(form.elements.quantity.value),note=form.elements.note.value.trim();
+  if(!code||!from||!to||from===to||!Number.isInteger(quantity)||quantity<1){alert("Select an item, two different branches, and a valid quantity.");return;}
+  if(quantity>branchStock(code,from)){alert("Transfer quantity is greater than the available stock at the source branch.");return;}
+  const button=form.querySelector('button[type="submit"]');button.disabled=true;button.textContent="TRANSFERRING...";
+  try{
+   const {data,error}=await sharedDb.rpc("transfer_inventory_between_branches",{p_product_code:code,p_from_branch:from,p_to_branch:to,p_quantity:quantity,p_note:note||null});
+   if(error)throw error;
+   const refreshed=await sharedDb.from("inventory_branch_stock").select("product_code,branch_code,stock");
+   if(refreshed.error)throw refreshed.error;
+   branchStockRows=refreshed.data||[];
+   update();renderCategories();renderBranchTransfer();
+  }catch(error){alert("Transfer failed: "+(error.message||"Please try again."));button.disabled=false;button.textContent="CONFIRM STOCK TRANSFER";}
+ });
+ sharedDb.from("inventory_branch_transfers").select("id,created_at,product_code,product_name,from_branch,to_branch,quantity,note").order("created_at",{ascending:false}).limit(30).then(({data,error})=>{
+  const holder=document.getElementById("branchTransferHistory");if(!holder)return;
+  if(error){holder.textContent="Could not load transfer history: "+error.message;return;}
+  holder.innerHTML=data&&data.length?data.map(t=>{
+   const from=SUPER_OUD_BRANCHES.find(b=>b.code===t.from_branch),to=SUPER_OUD_BRANCHES.find(b=>b.code===t.to_branch);
+   return '<article class="stock-history-entry"><div class="stock-history-entry-top"><strong>'+t.product_name+'</strong><span>'+t.product_code+'</span></div><div class="stock-history-values"><span>'+(from?from.name:t.from_branch)+'</span><span>→ '+(to?to.name:t.to_branch)+'</span><span class="stock-increase">'+t.quantity+' PCS</span></div><div class="stock-history-meta">'+new Date(t.created_at).toLocaleString()+(t.note?' · '+t.note:'')+'</div></article>';
+  }).join(""):'<div class="empty-state">No transfers recorded yet.</div>';
+ });
+}
+
 function renderProducts(list) {
     const result = document.getElementById("result");
     const title = document.getElementById("catalogueTitle");
     const count = document.getElementById("productCount");
     if (activeCategory === "Storage Location" && !list) { renderStorageLocations(); return; }
+    if (activeCategory === "Branch Transfer" && !list) { renderBranchTransfer(); return; }
     if (activeCategory === "Stock History" && !list) { renderStockHistory(); return; }
     const shown = list || getFilteredProducts();
     title.textContent = activeCategory === "All" ? "All Products" : activeCategory;
@@ -766,6 +836,17 @@ async function loadAdminInventory() {
             warning.style.cssText = "margin:12px 0;padding:12px 16px;border:1px solid #c58b32;border-radius:8px;background:#fff5df;color:#684510;font-weight:600;font-size:13px";
             const dashboard = document.querySelector(".inventory-dashboard");
             if (dashboard && !document.getElementById("inventoryDataWarning")) dashboard.insertAdjacentElement("afterend", warning);
+        }
+    }
+    const {data:branchRows,error:branchError}=await sharedDb.from("inventory_branch_stock").select("product_code,branch_code,stock");
+    if(branchError) throw new Error("Branch stock setup is missing. Run supabase-branch-transfer.sql in Supabase SQL Editor. "+branchError.message);
+    branchStockRows=branchRows||[];
+    if(!branchStockRows.length){
+        const initialBranchRows=currentProducts.filter(p=>Number(p.stock)>0).map(p=>({product_code:p.code,branch_code:"0001",stock:Number(p.stock)||0}));
+        if(initialBranchRows.length){
+            const {error:seedBranchError}=await sharedDb.from("inventory_branch_stock").upsert(initialBranchRows,{onConflict:"product_code,branch_code"});
+            if(seedBranchError) throw seedBranchError;
+            branchStockRows=initialBranchRows;
         }
     }
     localStorage.removeItem(STOCK_OVERRIDES_KEY);
