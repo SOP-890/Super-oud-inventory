@@ -52,11 +52,26 @@ function addTransferLine(){
  line.innerHTML='<label>Product / Item Code<select class="item-code-select" required></select></label><label>Quantity (PCS)<input class="item-quantity" type="number" min="1" step="1" placeholder="Quantity" required></label><button type="button" class="branch-action remove-line">REMOVE</button><div class="line-stock" style="grid-column:1/-1;color:#c3b99f;font-size:12px">Select a product to see source stock.</div>';
  fillProductSelect(line.querySelector(".item-code-select"));holder.appendChild(line);updateBalances();
 }
+let transferHistoryGroups=[];
+function groupTransfers(rows){
+ const map=new Map();
+ for(const row of rows||[]){
+  const key=row.receipt_no||('LEGACY-'+row.id);
+  if(!map.has(key))map.set(key,{id:row.id,receipt_no:row.receipt_no||('BTR-'+String(row.id).padStart(6,'0')),created_at:row.created_at,from_branch:row.from_branch,to_branch:row.to_branch,note:row.note||'',shipper:row.shipper||'',deliver_by:row.deliver_by||'',items:[]});
+  map.get(key).items.push({id:row.id,product_code:row.product_code,product_name:row.product_name,quantity:row.quantity});
+ }
+ return [...map.values()];
+}
+function renderHistory(){
+ const holder=$('transferHistory'),term=($('transferSearch').value||'').trim().toLowerCase();
+ const groups=transferHistoryGroups.filter(g=>{const date=new Date(g.created_at).toLocaleDateString('en-GB');return !term||g.receipt_no.toLowerCase().includes(term)||date.includes(term)||new Date(g.created_at).toISOString().slice(0,10).includes(term);});
+ holder.innerHTML=groups.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;color:inherit"><thead><tr><th style="text-align:left;padding:9px">Receipt No.</th><th style="text-align:left;padding:9px">Route</th><th style="text-align:right;padding:9px">Items / Qty</th><th style="text-align:left;padding:9px">Date</th><th style="text-align:center;padding:9px">View / Print</th></tr></thead><tbody>'+groups.map((g,index)=>'<tr style="border-top:1px solid #51452a"><td style="padding:9px">'+esc(g.receipt_no)+'</td><td style="padding:9px">'+esc(branchName(g.from_branch))+' → '+esc(branchName(g.to_branch))+'</td><td style="padding:9px;text-align:right">'+g.items.length+' / '+g.items.reduce((sum,x)=>sum+Number(x.quantity),0).toLocaleString()+' PCS</td><td style="padding:9px">'+new Date(g.created_at).toLocaleString()+'</td><td style="padding:9px;text-align:center;white-space:nowrap"><button type="button" class="history-view" data-view-index="'+index+'">◉ VIEW</button> <button type="button" class="history-view" data-print-index="'+index+'">PRINT</button></td></tr>').join('')+'</tbody></table></div>':'<p>No matching transfer receipts found.</p>';
+}
 async function loadHistory(){
- const holder=$("transferHistory");
- const {data,error}=await db.from("inventory_branch_transfers").select("id,created_at,product_code,product_name,from_branch,to_branch,quantity,note").order("created_at",{ascending:false}).limit(20);
- if(error){holder.textContent="Could not load records: "+error.message;return;}
- holder.innerHTML=data?.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;color:inherit"><thead><tr><th style="text-align:left;padding:9px">Receipt</th><th style="text-align:left;padding:9px">Product</th><th style="text-align:left;padding:9px">Route</th><th style="text-align:right;padding:9px">Qty</th><th style="text-align:left;padding:9px">Date</th></tr></thead><tbody>'+data.map(t=>'<tr style="border-top:1px solid #51452a"><td style="padding:9px">TR-'+String(t.id).padStart(6,"0")+'</td><td style="padding:9px">'+esc(t.product_name)+'<small style="display:block">'+esc(t.product_code)+'</small></td><td style="padding:9px">'+esc(branchName(t.from_branch))+' → '+esc(branchName(t.to_branch))+'</td><td style="padding:9px;text-align:right">'+Number(t.quantity).toLocaleString()+' PCS</td><td style="padding:9px">'+new Date(t.created_at).toLocaleString()+'</td></tr>').join("")+'</tbody></table></div>':'<p>No transfers recorded yet.</p>';
+ const holder=$('transferHistory');
+ const {data,error}=await db.from('inventory_branch_transfers').select('id,created_at,product_code,product_name,from_branch,to_branch,quantity,note,receipt_no,shipper,deliver_by').order('created_at',{ascending:false}).limit(500);
+ if(error){holder.textContent='Could not load records: '+error.message;return;}
+ transferHistoryGroups=groupTransfers(data||[]);renderHistory();
 }
 function showReceipt(receipt){
  const when=new Date(receipt.created_at||Date.now()),lines=receipt.items||[];
@@ -65,7 +80,7 @@ function showReceipt(receipt){
  const pages=[];
  for(let offset=0;offset<lines.length;offset+=20)pages.push(lines.slice(offset,offset+20));
  if(!pages.length)pages.push([]);
- const transferNo=receipt.transfer_no||('BTR-'+String(receipt.id).padStart(6,'0'));
+ const transferNo=receipt.receipt_no||receipt.transfer_no||('BTR-'+String(receipt.id).padStart(6,'0'));
  $('receiptPaper').innerHTML=pages.map((page,pageIndex)=>{
   const body=page.map((item,index)=>'<tr><td>'+(pageIndex*20+index+1)+'</td><td>'+esc(item.product_code)+'</td><td>'+esc(item.product_name)+'</td><td>'+Number(item.quantity).toLocaleString()+'</td></tr>').join('');
   const pageQty=page.reduce((sum,x)=>sum+Number(x.quantity),0);
@@ -93,9 +108,10 @@ async function submitTransfer(event){
  if(new Set(lines.map(x=>x.code)).size!==lines.length){msg.textContent='Each product can appear only once. Combine its quantity in one row.';return;}
  for(const line of lines){if(line.quantity>stock(line.code,from)){const p=productsList.find(x=>x.code===line.code);msg.textContent='Not enough source stock for '+(p?.name||line.code)+'. Available: '+stock(line.code,from)+' PCS.';return;}}
  button.disabled=true;button.textContent='TRANSFERRING ITEMS...';const completed=[];
+ const receiptNo='BTR-'+new Date().toISOString().replace(/[-:TZ.]/g,'').slice(0,14)+'-'+Math.random().toString(36).slice(2,5).toUpperCase();
  try{
   for(const line of lines){
-   const {data,error}=await db.rpc('transfer_inventory_between_branches',{p_product_code:line.code,p_from_branch:from,p_to_branch:to,p_quantity:line.quantity,p_note:note||null});
+   const {data,error}=await db.rpc('transfer_inventory_between_branches',{p_product_code:line.code,p_from_branch:from,p_to_branch:to,p_quantity:line.quantity,p_note:note||null,p_receipt_no:receiptNo,p_shipper:shipper,p_deliver_by:deliverBy});
    if(error)throw error;
    const p=productsList.find(x=>x.code===line.code);completed.push({id:data,product_code:line.code,product_name:p?.name||line.code,quantity:line.quantity});
   }
@@ -103,7 +119,7 @@ async function submitTransfer(event){
   if(refreshError)throw refreshError;stockRows=updated||[];
   msg.textContent='All '+completed.length+' item(s) transferred successfully. Receipt created below.';
   $('transferItems').innerHTML='';addTransferLine();f.elements.note.value='';updateBalances();
-  showReceipt({id:completed[0].id,created_at:new Date().toISOString(),from_branch:from,to_branch:to,items:completed,note,shipper,deliver_by:deliverBy});await loadHistory();
+  showReceipt({id:completed[0].id,created_at:new Date().toISOString(),from_branch:from,to_branch:to,items:completed,note,shipper,deliver_by:deliverBy,receipt_no:receiptNo});await loadHistory();
  }catch(error){
   msg.textContent=completed.length?'Partial transfer: '+completed.length+' item(s) completed. Check Recent Transfer Records. Error: '+(error.message||'Unknown error'):'Transfer failed: '+(error.message||'Please try again.');
   if(completed.length){showReceipt({id:completed[0].id,created_at:new Date().toISOString(),from_branch:from,to_branch:to,items:completed,note,shipper,deliver_by:deliverBy});await loadHistory();}
@@ -131,5 +147,13 @@ $("transferItems").addEventListener("click",event=>{
 });
 $("printReceipt").addEventListener("click",()=>window.print());
 $("hideReceipt").addEventListener("click",()=>{$("receiptWrap").style.display="none";});
+$("transferSearch").addEventListener("input",renderHistory);
+$("clearTransferSearch").addEventListener("click",()=>{$("transferSearch").value="";renderHistory();});
+$("transferHistory").addEventListener("click",event=>{
+ const view=event.target.closest("[data-view-index]"),print=event.target.closest("[data-print-index]");
+ if(!view&&!print)return;
+ const index=Number(view?view.dataset.viewIndex:print.dataset.printIndex),receipt=transferHistoryGroups[index];
+ if(!receipt)return;showReceipt(receipt);if(print)window.setTimeout(()=>window.print(),250);
+});
 start().catch(e=>{$("loginMessage").textContent=e.message;});
 })();
