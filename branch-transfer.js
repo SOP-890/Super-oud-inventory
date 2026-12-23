@@ -61,15 +61,26 @@ async function loadHistory(){
 function showReceipt(receipt){
  const when=new Date(receipt.created_at||Date.now()),lines=receipt.items||[];
  const dateText=[String(when.getDate()).padStart(2,'0'),String(when.getMonth()+1).padStart(2,'0'),when.getFullYear()].join('-');
- const body=lines.map((item,index)=>'<tr><td>'+(index+1)+'</td><td>'+esc(item.product_code)+'</td><td>'+esc(item.product_name)+'</td><td>'+Number(item.quantity).toLocaleString()+'</td></tr>').join('');
  const total=lines.reduce((sum,x)=>sum+Number(x.quantity),0);
- $('receiptPaper').innerHTML='<header class="receipt-head"><div><h2>SUPER OUD</h2><p>PERFUME</p></div><img src="./logo.png" alt="Super Oud logo"></header>'
- +'<h3 class="receipt-title">STOCK TRANSFER NOTE</h3>'
- +'<table class="receipt-meta"><tr><td>DATE:</td><td>'+dateText+'</td><td>FROM:</td><td>'+esc(branchName(receipt.from_branch))+'</td></tr><tr><td>TO:</td><td>'+esc(branchName(receipt.to_branch))+'</td><td>SHIPPER:</td><td>'+esc(receipt.shipper||'')+'</td></tr><tr><td>DELIVER BY:</td><td>'+esc(receipt.deliver_by||'')+'</td><td>TRANSFER NO.:</td><td>'+esc(receipt.transfer_no||('BTR-'+String(receipt.id).padStart(6,'0')))+'</td></tr></table>'
- +'<table class="receipt-details"><thead><tr><th style="width:8%">SL</th><th style="width:22%">CODE</th><th>ITEM NAME</th><th style="width:20%">QUANTITY</th></tr></thead><tbody>'+body+'</tbody><tfoot><tr><th colspan="2">TOTAL ITEMS: '+lines.length+'</th><th>TOTAL QUANTITY</th><th>'+total.toLocaleString()+' PCS</th></tr></tfoot></table>'
- +'<p class="receipt-warning">Please verify all item codes and quantities upon delivery.</p>'
- +'<div class="receipt-signatures"><div><strong>PREPARED BY</strong>'+esc(receipt.shipper||'')+'<span>(Shipper)</span><span>Signature: __________________</span><span>Date: ______________</span></div><div><strong>DELIVERED BY</strong>'+esc(receipt.deliver_by||'')+'<span>(Deliver By)</span><span>Signature: __________________</span><span>Date: ______________</span></div><div><strong>APPROVED BY</strong>Branch Manager<span>&nbsp;</span><span>Signature: __________________</span><span>Date: ______________</span></div></div>'
- +'<footer class="receipt-footer">SUPER OUD PERFUME&nbsp; | &nbsp;QUALITY • TRADITION • EXCELLENCE</footer>';
+ const pages=[];
+ for(let offset=0;offset<lines.length;offset+=20)pages.push(lines.slice(offset,offset+20));
+ if(!pages.length)pages.push([]);
+ const transferNo=receipt.transfer_no||('BTR-'+String(receipt.id).padStart(6,'0'));
+ $('receiptPaper').innerHTML=pages.map((page,pageIndex)=>{
+  const body=page.map((item,index)=>'<tr><td>'+(pageIndex*20+index+1)+'</td><td>'+esc(item.product_code)+'</td><td>'+esc(item.product_name)+'</td><td>'+Number(item.quantity).toLocaleString()+'</td></tr>').join('');
+  const pageQty=page.reduce((sum,x)=>sum+Number(x.quantity),0);
+  const isLast=pageIndex===pages.length-1;
+  const totalBlock=isLast
+   ?'<tfoot><tr><th colspan="2">TOTAL ITEMS: '+lines.length+'</th><th>TOTAL QUANTITY</th><th>'+total.toLocaleString()+' PCS</th></tr></tfoot>'
+   :'<tfoot><tr><th colspan="3">PAGE '+(pageIndex+1)+' SUBTOTAL ('+page.length+' ITEMS)</th><th>'+pageQty.toLocaleString()+' PCS</th></tr></tfoot>';
+  return '<section class="receipt-paper"><div class="receipt-page-inner">'
+   +'<header class="receipt-head"><div><h2>SUPER OUD</h2><p>PERFUME</p></div><img src="./logo.png" alt="Super Oud logo"></header>'
+   +'<h3 class="receipt-title">STOCK TRANSFER NOTE</h3>'
+   +'<table class="receipt-meta"><tr><td>DATE:</td><td>'+dateText+'</td><td>FROM:</td><td>'+esc(branchName(receipt.from_branch))+'</td></tr><tr><td>TO:</td><td>'+esc(branchName(receipt.to_branch))+'</td><td>SHIPPER:</td><td>'+esc(receipt.shipper||'')+'</td></tr><tr><td>DELIVER BY:</td><td>'+esc(receipt.deliver_by||'')+'</td><td>TRANSFER NO.:</td><td>'+esc(transferNo)+'</td></tr></table>'
+   +'<table class="receipt-details"><thead><tr><th style="width:8%">SL</th><th style="width:22%">CODE</th><th>ITEM NAME</th><th style="width:20%">QUANTITY</th></tr></thead><tbody>'+body+'</tbody>'+totalBlock+'</table>'
+   +(isLast?'<p class="receipt-warning">Please verify all item codes and quantities upon delivery.</p><div class="receipt-signatures"><div><strong>PREPARED BY</strong>'+esc(receipt.shipper||'')+'<span>(Shipper)</span><span>Signature: __________________</span><span>Date: ______________</span></div><div><strong>DELIVERED BY</strong>'+esc(receipt.deliver_by||'')+'<span>(Deliver By)</span><span>Signature: __________________</span><span>Date: ______________</span></div><div><strong>APPROVED BY</strong>Branch Manager<span>&nbsp;</span><span>Signature: __________________</span><span>Date: ______________</span></div></div><footer class="receipt-footer">SUPER OUD PERFUME&nbsp; | &nbsp;QUALITY • TRADITION • EXCELLENCE</footer>':'<footer class="receipt-footer">SUPER OUD PERFUME&nbsp; | &nbsp;STOCK TRANSFER NOTE · PAGE '+(pageIndex+1)+' OF '+pages.length+'</footer>')
+   +'</div></section>';
+ }).join('');
  $('receiptWrap').style.display='block';$('receiptWrap').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function submitTransfer(event){
