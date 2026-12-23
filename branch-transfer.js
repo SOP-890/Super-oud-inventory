@@ -60,21 +60,24 @@ async function loadHistory(){
 }
 function showReceipt(receipt){
  const when=new Date(receipt.created_at||Date.now()),lines=receipt.items||[];
- const body=lines.map((item,index)=>'<tr><td>'+(index+1)+'</td><td>'+esc(item.product_code)+'</td><td>'+esc(item.product_name)+'</td><td><strong>'+Number(item.quantity).toLocaleString()+' PCS</strong></td><td>TR-'+String(item.id).padStart(6,'0')+'</td></tr>').join('');
+ const dateText=[String(when.getDate()).padStart(2,'0'),String(when.getMonth()+1).padStart(2,'0'),when.getFullYear()].join('-');
+ const body=lines.map((item,index)=>'<tr><td>'+(index+1)+'</td><td>'+esc(item.product_code)+'</td><td>'+esc(item.product_name)+'</td><td>'+Number(item.quantity).toLocaleString()+'</td></tr>').join('');
  const total=lines.reduce((sum,x)=>sum+Number(x.quantity),0);
- $('receiptPaper').innerHTML='<header class="receipt-head"><div><h2>SUPER OUD PERFUMES</h2><p>INVENTORY · OFFICIAL STOCK TRANSFER</p><p>Branch Transfer Receipt</p></div><img src="./logo.png" alt="Super Oud"></header>'
- +'<h3 class="receipt-title">STOCK TRANSFER RECEIPT</h3>'
- +'<table class="receipt-meta"><tr><td>Receipt No.</td><td>BTR-'+String(receipt.id).padStart(6,'0')+'</td><td>Date & Time</td><td>'+esc(when.toLocaleString())+'</td></tr><tr><td>Prepared By</td><td>'+esc(admin?.email||'Inventory Admin')+'</td><td>Status</td><td>TRANSFER COMPLETED</td></tr><tr><td>From Branch</td><td>'+esc(branchName(receipt.from_branch))+'</td><td>To Branch</td><td>'+esc(branchName(receipt.to_branch))+'</td></tr></table>'
- +'<table class="receipt-details"><thead><tr><th>#</th><th>Item Code</th><th>Product Name</th><th>Quantity</th><th>Transfer Ref.</th></tr></thead><tbody>'+body+'</tbody><tfoot><tr><th colspan="3" style="text-align:right">TOTAL PCS</th><th colspan="2">'+total.toLocaleString()+' PCS</th></tr></tfoot></table>'
- +'<table class="receipt-meta"><tr><td>Note</td><td colspan="3">'+esc(receipt.note||'—')+'</td></tr><tr><td>Items</td><td colspan="3">'+lines.length+' product line(s)</td></tr></table>'
- +'<div class="receipt-signatures"><div>Prepared By / Signature</div><div>Received By / Signature</div></div><footer class="receipt-footer">SUPER OUD PERFUMES · Please keep this receipt for your records.</footer>';
+ $('receiptPaper').innerHTML='<header class="receipt-head"><div><h2>SUPER OUD</h2><p>PERFUME</p></div><img src="./logo.png" alt="Super Oud logo"></header>'
+ +'<h3 class="receipt-title">STOCK TRANSFER NOTE</h3>'
+ +'<table class="receipt-meta"><tr><td>DATE:</td><td>'+dateText+'</td><td>FROM:</td><td>'+esc(branchName(receipt.from_branch))+'</td></tr><tr><td>TO:</td><td>'+esc(branchName(receipt.to_branch))+'</td><td>SHIPPER:</td><td>'+esc(receipt.shipper||'')+'</td></tr><tr><td>DELIVER BY:</td><td>'+esc(receipt.deliver_by||'')+'</td><td>TRANSFER NO.:</td><td>'+esc(receipt.transfer_no||('BTR-'+String(receipt.id).padStart(6,'0')))+'</td></tr></table>'
+ +'<table class="receipt-details"><thead><tr><th style="width:8%">SL</th><th style="width:22%">CODE</th><th>ITEM NAME</th><th style="width:20%">QUANTITY</th></tr></thead><tbody>'+body+'</tbody><tfoot><tr><th colspan="2">TOTAL ITEMS: '+lines.length+'</th><th>TOTAL QUANTITY</th><th>'+total.toLocaleString()+' PCS</th></tr></tfoot></table>'
+ +'<p class="receipt-warning">Please verify all item codes and quantities upon delivery.</p>'
+ +'<div class="receipt-signatures"><div><strong>PREPARED BY</strong>'+esc(receipt.shipper||'')+'<span>(Shipper)</span><span>Signature: __________________</span><span>Date: ______________</span></div><div><strong>DELIVERED BY</strong>'+esc(receipt.deliver_by||'')+'<span>(Deliver By)</span><span>Signature: __________________</span><span>Date: ______________</span></div><div><strong>APPROVED BY</strong>Branch Manager<span>&nbsp;</span><span>Signature: __________________</span><span>Date: ______________</span></div></div>'
+ +'<footer class="receipt-footer">SUPER OUD PERFUME&nbsp; | &nbsp;QUALITY • TRADITION • EXCELLENCE</footer>';
  $('receiptWrap').style.display='block';$('receiptWrap').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function submitTransfer(event){
- event.preventDefault();const f=event.currentTarget,from=f.elements.from.value,to=f.elements.to.value,note=f.elements.note.value.trim(),msg=$('transferMessage'),button=f.querySelector('button[type="submit"]');
+ event.preventDefault();const f=event.currentTarget,from=f.elements.from.value,to=f.elements.to.value,note=f.elements.note.value.trim(),shipper=f.elements.shipper.value.trim(),deliverBy=f.elements.deliverBy.value.trim(),msg=$('transferMessage'),button=f.querySelector('button[type="submit"]');
  msg.textContent='';
  const lines=[...$('transferItems').querySelectorAll('.transfer-line')].map(line=>({code:line.querySelector('.item-code-select').value,quantity:Number(line.querySelector('.item-quantity').value)}));
  if(!from||!to||from===to){msg.textContent='Choose two different branches.';return;}
+ if(!shipper||!deliverBy){msg.textContent='Enter Shipper and Deliver By names.';return;}
  if(!lines.length||lines.some(x=>!x.code||!Number.isInteger(x.quantity)||x.quantity<1)){msg.textContent='Select a product and enter a valid quantity for every row.';return;}
  if(new Set(lines.map(x=>x.code)).size!==lines.length){msg.textContent='Each product can appear only once. Combine its quantity in one row.';return;}
  for(const line of lines){if(line.quantity>stock(line.code,from)){const p=productsList.find(x=>x.code===line.code);msg.textContent='Not enough source stock for '+(p?.name||line.code)+'. Available: '+stock(line.code,from)+' PCS.';return;}}
@@ -89,10 +92,10 @@ async function submitTransfer(event){
   if(refreshError)throw refreshError;stockRows=updated||[];
   msg.textContent='All '+completed.length+' item(s) transferred successfully. Receipt created below.';
   $('transferItems').innerHTML='';addTransferLine();f.elements.note.value='';updateBalances();
-  showReceipt({id:completed[0].id,created_at:new Date().toISOString(),from_branch:from,to_branch:to,items:completed,note});await loadHistory();
+  showReceipt({id:completed[0].id,created_at:new Date().toISOString(),from_branch:from,to_branch:to,items:completed,note,shipper,deliver_by:deliverBy});await loadHistory();
  }catch(error){
   msg.textContent=completed.length?'Partial transfer: '+completed.length+' item(s) completed. Check Recent Transfer Records. Error: '+(error.message||'Unknown error'):'Transfer failed: '+(error.message||'Please try again.');
-  if(completed.length){showReceipt({id:completed[0].id,created_at:new Date().toISOString(),from_branch:from,to_branch:to,items:completed,note});await loadHistory();}
+  if(completed.length){showReceipt({id:completed[0].id,created_at:new Date().toISOString(),from_branch:from,to_branch:to,items:completed,note,shipper,deliver_by:deliverBy});await loadHistory();}
  }finally{button.disabled=false;button.textContent='CONFIRM ALL ITEMS & CREATE RECEIPT';}
 }
 async function start(){
