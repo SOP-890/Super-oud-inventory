@@ -160,7 +160,7 @@ $("hideReceipt").addEventListener("click",()=>{$("receiptWrap").style.display="n
 $("transferSearch").addEventListener("input",renderHistory);
 $("transferSearchMode").addEventListener("change",renderHistory);
 $("clearTransferSearch").addEventListener("click",()=>{$("transferSearch").value="";renderHistory();});
-$("transferHistory").addEventListener("click",event=>{
+$("transferHistory").addEventListener("click",async event=>{
  const view=event.target.closest("[data-view-index]"),print=event.target.closest("[data-print-index]"),edit=event.target.closest("[data-edit-index]"),cancel=event.target.closest("[data-cancel-index]");
  if(!view&&!print&&!edit&&!cancel)return;
  const button=view||print||edit||cancel;
