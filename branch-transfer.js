@@ -57,19 +57,19 @@ function groupTransfers(rows){
  const map=new Map();
  for(const row of rows||[]){
   const key=row.receipt_no||('LEGACY-'+row.id);
-  if(!map.has(key))map.set(key,{id:row.id,receipt_no:row.receipt_no||('BTR-'+String(row.id).padStart(6,'0')),created_at:row.created_at,from_branch:row.from_branch,to_branch:row.to_branch,note:row.note||'',shipper:row.shipper||'',deliver_by:row.deliver_by||'',items:[]});
+  if(!map.has(key))map.set(key,{id:row.id,receipt_no:row.receipt_no||('BTR-'+String(row.id).padStart(6,'0')),created_at:row.created_at,from_branch:row.from_branch,to_branch:row.to_branch,note:row.note||'',shipper:row.shipper||'',deliver_by:row.deliver_by||'',status:row.status||'COMPLETED',items:[]});
   map.get(key).items.push({id:row.id,product_code:row.product_code,product_name:row.product_name,quantity:row.quantity});
  }
  return [...map.values()];
 }
 function renderHistory(){
- const holder=$('transferHistory'),term=($('transferSearch').value||'').trim().toLowerCase();
- const groups=transferHistoryGroups.filter(g=>{const date=new Date(g.created_at).toLocaleDateString('en-GB');return !term||g.receipt_no.toLowerCase().includes(term)||date.includes(term)||new Date(g.created_at).toISOString().slice(0,10).includes(term);});
- holder.innerHTML=groups.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;color:inherit"><thead><tr><th style="text-align:left;padding:9px">Receipt No.</th><th style="text-align:left;padding:9px">Route</th><th style="text-align:right;padding:9px">Items / Qty</th><th style="text-align:left;padding:9px">Date</th><th style="text-align:center;padding:9px">View / Print</th></tr></thead><tbody>'+groups.map((g,index)=>'<tr style="border-top:1px solid #51452a"><td style="padding:9px">'+esc(g.receipt_no)+'</td><td style="padding:9px">'+esc(branchName(g.from_branch))+' → '+esc(branchName(g.to_branch))+'</td><td style="padding:9px;text-align:right">'+g.items.length+' / '+g.items.reduce((sum,x)=>sum+Number(x.quantity),0).toLocaleString()+' PCS</td><td style="padding:9px">'+new Date(g.created_at).toLocaleString()+'</td><td style="padding:9px;text-align:center;white-space:nowrap"><button type="button" class="history-view" data-view-index="'+index+'">◉ VIEW</button> <button type="button" class="history-view" data-print-index="'+index+'">PRINT</button></td></tr>').join('')+'</tbody></table></div>':'<p>No matching transfer receipts found.</p>';
+ const holder=$('transferHistory'),term=($('transferSearch').value||'').trim().toLowerCase(),mode=$('transferSearchMode').value;
+ const groups=transferHistoryGroups.filter(g=>{const d=new Date(g.created_at),date=d.toLocaleDateString('en-GB'),iso=d.toISOString().slice(0,10),no=(g.receipt_no||'').toLowerCase();if(!term)return true;if(mode==='date')return date.includes(term)||iso.includes(term);if(mode==='receipt')return no.includes(term);return no.includes(term)||date.includes(term)||iso.includes(term);});
+ holder.innerHTML=groups.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;color:inherit"><thead><tr><th>Receipt No.</th><th>Route</th><th>Items / Qty</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+groups.map((g,index)=>'<tr style="border-top:1px solid #51452a"><td>'+esc(g.receipt_no)+'</td><td>'+esc(branchName(g.from_branch))+' to '+esc(branchName(g.to_branch))+'</td><td>'+g.items.length+' / '+g.items.reduce((sum,x)=>sum+Number(x.quantity),0)+' PCS</td><td>'+new Date(g.created_at).toLocaleString()+'</td><td>'+esc(g.status||'COMPLETED')+'</td><td><button class="history-view" data-view-index="'+index+'">EYE</button> <button class="history-view" data-print-index="'+index+'">PRINT</button> <button class="history-view" data-edit-index="'+index+'" '+(g.status==='CANCELLED'?'disabled':'')+'>EDIT</button> <button class="history-view" data-cancel-index="'+index+'" '+(g.status==='CANCELLED'?'disabled':'')+'>CANCEL</button></td></tr>').join('')+'</tbody></table></div>':'<p>No matching transfer receipts found.</p>';
 }
 async function loadHistory(){
  const holder=$('transferHistory');
- const {data,error}=await db.from('inventory_branch_transfers').select('id,created_at,product_code,product_name,from_branch,to_branch,quantity,note,receipt_no,shipper,deliver_by').order('created_at',{ascending:false}).limit(500);
+ const {data,error}=await db.from('inventory_branch_transfers').select('id,created_at,product_code,product_name,from_branch,to_branch,quantity,note,receipt_no,shipper,deliver_by,status,cancelled_at').order('created_at',{ascending:false}).limit(500);
  if(error){holder.textContent='Could not load records: '+error.message;return;}
  transferHistoryGroups=groupTransfers(data||[]);renderHistory();
 }
