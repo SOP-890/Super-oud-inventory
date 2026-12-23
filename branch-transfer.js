@@ -119,47 +119,42 @@ async function submitTransfer(event){
  finally{button.disabled=false;button.textContent='CONFIRM ALL ITEMS & CREATE RECEIPT';}
 }
 async function cancelReceipt(receipt){
- if(!confirm('Cancel '+receipt.receipt_no+'? Stock will be returned to the source branch.'))return;
- const {error}=await db.rpc('cancel_inventory_transfer_receipt',{p_receipt_no:receipt.receipt_no});
- if(error){alert('Could not cancel: '+error.message);return;}
- await loadHistory();alert('Receipt cancelled. Stock returned to source branch.');
+ if(!window.confirm('Cancel '+receipt.receipt_no+'? Stock will be returned to the source branch.'))return;
+ try{const {error}=await db.rpc('cancel_inventory_transfer_receipt',{p_receipt_no:receipt.receipt_no});if(error)throw error;await loadHistory();window.alert('Receipt cancelled. Stock returned to source branch.');}
+ catch(error){window.alert('CANCEL FAILED: '+(error.message||'Check whether the receipt-management SQL has been run in Supabase.'));}
 }
+function closeEditReceipt(){const modal=$('receiptEditModal');if(modal)modal.remove();}
 async function editReceipt(receipt){
- if(!confirm('Edit receipt '+receipt.receipt_no+'? You can add/remove items and change quantities.'))return;
- const items=receipt.items.map(x=>({code:x.product_code,quantity:Number(x.quantity)}));
- while(true){
-  const list=items.map((x,i)=>(i+1)+'. '+x.code+' — '+x.quantity+' PCS').join('\n');
-  const cmd=prompt('EDIT ITEMS\n'+list+'\n\nType ADD, REMOVE, QTY, or DONE');
-  if(cmd===null)return;
-  const action=cmd.trim().toUpperCase();
-  if(action==='DONE')break;
-  if(action==='ADD'){
-   const code=prompt('Enter product item code');if(code===null)return;
-   const product=productsList.find(p=>p.code===code.trim());if(!product){alert('Product code not found.');continue;}
-   if(items.some(x=>x.code===product.code)){alert('Item already exists in this receipt.');continue;}
-   const qty=Number(prompt('Quantity in PCS'));if(!Number.isInteger(qty)||qty<1){alert('Enter a valid whole quantity.');continue;}
-   items.push({code:product.code,quantity:qty});
-  }else if(action==='REMOVE'||action==='QTY'){
-   const n=Number(prompt('Enter item line number (1-'+items.length+')'));
-   if(!Number.isInteger(n)||n<1||n>items.length){alert('Invalid line number.');continue;}
-   if(action==='REMOVE')items.splice(n-1,1);
-   else{const qty=Number(prompt('New quantity in PCS'));if(!Number.isInteger(qty)||qty<1){alert('Enter a valid whole quantity.');continue;}items[n-1].quantity=qty;}
-  }else alert('Type ADD, REMOVE, QTY, or DONE.');
- }
- if(!items.length){alert('A receipt must contain at least one item. Cancel it if all items should be removed.');return;}
- const note=prompt('Transfer note',receipt.note||'');if(note===null)return;
- const shipper=prompt('Shipper',receipt.shipper||'');if(shipper===null)return;
- const deliverBy=prompt('Deliver By',receipt.deliver_by||'');if(deliverBy===null)return;
- const {error}=await db.rpc('edit_inventory_transfer_receipt',{p_receipt_no:receipt.receipt_no,p_items:items,p_note:note,p_shipper:shipper,p_deliver_by:deliverBy});
- if(error){alert('Could not edit receipt: '+error.message);return;}
- await loadHistory();const updated=transferHistoryGroups.find(x=>x.receipt_no===receipt.receipt_no);if(updated)showReceipt(updated);alert('Receipt updated.');
+ closeEditReceipt();
+ const modal=document.createElement('div');modal.id='receiptEditModal';
+ modal.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+ const productOptions=productsList.map(p=>'<option value="'+esc(p.code)+'">'+esc(p.code)+' — '+esc(p.name)+'</option>').join('');
+ modal.innerHTML='<section style="background:#171717;color:#f7f2e6;border:1px solid #b9984d;border-radius:12px;padding:20px;width:min(900px,100%);max-height:92vh;overflow:auto"><h2 style="margin:0 0 6px;color:#d8b65d">EDIT TRANSFER RECEIPT</h2><p>'+esc(receipt.receipt_no)+' · '+esc(branchName(receipt.from_branch))+' → '+esc(branchName(receipt.to_branch))+'</p><div id="editReceiptLines"></div><button type="button" id="editAddLine" style="padding:10px 14px;margin:12px 0;background:#b9984d;color:#111;border:0;border-radius:6px;font-weight:bold">＋ ADD ITEM</button><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px"><label>Transfer Note<input id="editReceiptNote" style="display:block;width:100%;padding:10px;box-sizing:border-box" value="'+esc(receipt.note||'')+'"></label><label>Shipper<input id="editReceiptShipper" style="display:block;width:100%;padding:10px;box-sizing:border-box" value="'+esc(receipt.shipper||'')+'"></label><label>Deliver By<input id="editReceiptDeliver" style="display:block;width:100%;padding:10px;box-sizing:border-box" value="'+esc(receipt.deliver_by||'')+'"></label></div><p id="editReceiptError" style="color:#ff9999"></p><div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button type="button" id="editReceiptClose" style="padding:11px 18px">CLOSE</button><button type="button" id="editReceiptSave" style="padding:11px 18px;background:#b9984d;color:#111;border:0;border-radius:6px;font-weight:bold">SAVE CHANGES</button></div></section>';
+ document.body.appendChild(modal);
+ const lines=modal.querySelector('#editReceiptLines');
+ const addLine=(code='',quantity=1)=>{const row=document.createElement('div');row.className='edit-receipt-row';row.style.cssText='display:grid;grid-template-columns:minmax(180px,2fr) minmax(100px,1fr) auto;gap:9px;align-items:center;margin:8px 0';row.innerHTML='<select class="edit-item-code" style="min-width:0;padding:11px;background:#fff;color:#111"><option value="">Select item code</option>'+productOptions+'</select><input class="edit-item-qty" type="number" min="1" step="1" value="'+Number(quantity)+'" style="width:100%;box-sizing:border-box;padding:11px"><button type="button" class="edit-remove-line" style="padding:10px">REMOVE</button>';lines.appendChild(row);row.querySelector('select').value=code;};
+ (receipt.items||[]).forEach(x=>addLine(x.product_code,x.quantity));
+ modal.querySelector('#editAddLine').addEventListener('click',()=>addLine());
+ modal.querySelector('#editReceiptClose').addEventListener('click',closeEditReceipt);
+ modal.addEventListener('click',e=>{if(e.target===modal)closeEditReceipt();});
+ lines.addEventListener('click',e=>{const b=e.target.closest('.edit-remove-line');if(b)b.closest('.edit-receipt-row').remove();});
+ modal.querySelector('#editReceiptSave').addEventListener('click',async()=>{
+  const errorBox=modal.querySelector('#editReceiptError'),save=modal.querySelector('#editReceiptSave');
+  const items=[...lines.querySelectorAll('.edit-receipt-row')].map(row=>({code:row.querySelector('.edit-item-code').value,quantity:Number(row.querySelector('.edit-item-qty').value)}));
+  if(!items.length){errorBox.textContent='Add at least one item. To remove the whole transfer, use CANCEL.';return;}
+  if(items.some(x=>!x.code||!Number.isInteger(x.quantity)||x.quantity<1)){errorBox.textContent='Select an item and enter a whole quantity of at least 1 for every row.';return;}
+  if(new Set(items.map(x=>x.code)).size!==items.length){errorBox.textContent='Duplicate item codes are not allowed. Combine quantities.';return;}
+  save.disabled=true;save.textContent='SAVING...';errorBox.textContent='';
+  try{const {error}=await db.rpc('edit_inventory_transfer_receipt',{p_receipt_no:receipt.receipt_no,p_items:items,p_note:modal.querySelector('#editReceiptNote').value,p_shipper:modal.querySelector('#editReceiptShipper').value,p_deliver_by:modal.querySelector('#editReceiptDeliver').value});if(error)throw error;closeEditReceipt();await loadHistory();const updated=transferHistoryGroups.find(x=>x.receipt_no===receipt.receipt_no);if(updated)showReceipt(updated);window.alert('Receipt updated successfully.');}
+  catch(error){errorBox.textContent='SAVE FAILED: '+(error.message||'Check receipt-management SQL in Supabase.');}
+  finally{if(save.isConnected){save.disabled=false;save.textContent='SAVE CHANGES';}}
+ });
 }
 async function deleteReceipt(receipt){
- if(receipt.status!=='CANCELLED'){alert('First cancel this receipt. Only cancelled receipts can be permanently deleted.');return;}
- if(!confirm('PERMANENTLY DELETE '+receipt.receipt_no+'? This cannot be undone.'))return;
- const {error}=await db.rpc('delete_cancelled_inventory_transfer_receipt',{p_receipt_no:receipt.receipt_no});
- if(error){alert('Could not delete receipt: '+error.message);return;}
- await loadHistory();alert('Cancelled receipt permanently deleted.');
+ if(receipt.status!=='CANCELLED'){window.alert('First cancel this receipt. Only cancelled receipts can be permanently deleted.');return;}
+ if(!window.confirm('PERMANENTLY DELETE '+receipt.receipt_no+'? This cannot be undone.'))return;
+ try{const {error}=await db.rpc('delete_cancelled_inventory_transfer_receipt',{p_receipt_no:receipt.receipt_no});if(error)throw error;await loadHistory();window.alert('Cancelled receipt permanently deleted.');}
+ catch(error){window.alert('DELETE FAILED: '+(error.message||'Check whether the receipt-management SQL has been run in Supabase.'));}
 }
 async function start(){
  if(!window.supabase||!window.SUPER_OUD_SUPABASE_URL||!window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY){$("loginMessage").textContent="Supabase configuration is missing.";return;}
