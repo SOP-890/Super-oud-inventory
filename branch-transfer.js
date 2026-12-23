@@ -118,6 +118,23 @@ async function submitTransfer(event){
  }catch(error){msg.textContent='Transfer failed: '+(error.message||'Please try again.');}
  finally{button.disabled=false;button.textContent='CONFIRM ALL ITEMS & CREATE RECEIPT';}
 }
+async function cancelReceipt(receipt){
+ if(!confirm('Cancel '+receipt.receipt_no+'? Stock will be returned to the source branch.'))return;
+ const {error}=await db.rpc('cancel_inventory_transfer_receipt',{p_receipt_no:receipt.receipt_no});
+ if(error){alert('Could not cancel: '+error.message);return;}
+ await loadHistory();alert('Receipt cancelled. Stock returned to source branch.');
+}
+async function editReceipt(receipt){
+ if(!confirm('Edit quantities for receipt '+receipt.receipt_no+'?'))return;
+ const items=[];
+ for(const item of receipt.items){const value=prompt('Quantity for '+item.product_code+' - '+item.product_name,String(item.quantity));if(value===null)return;const quantity=Number(value);if(!Number.isInteger(quantity)||quantity<1){alert('Enter a whole quantity greater than zero.');return;}items.push({code:item.product_code,quantity});}
+ const note=prompt('Transfer note',receipt.note||'');if(note===null)return;
+ const shipper=prompt('Shipper',receipt.shipper||'');if(shipper===null)return;
+ const deliverBy=prompt('Deliver By',receipt.deliver_by||'');if(deliverBy===null)return;
+ const {error}=await db.rpc('edit_inventory_transfer_receipt',{p_receipt_no:receipt.receipt_no,p_items:items,p_note:note,p_shipper:shipper,p_deliver_by:deliverBy});
+ if(error){alert('Could not edit receipt: '+error.message);return;}
+ await loadHistory();const updated=transferHistoryGroups.find(x=>x.receipt_no===receipt.receipt_no);if(updated)showReceipt(updated);alert('Receipt updated.');
+}
 async function start(){
  if(!window.supabase||!window.SUPER_OUD_SUPABASE_URL||!window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY){$("loginMessage").textContent="Supabase configuration is missing.";return;}
  db=window.supabase.createClient(window.SUPER_OUD_SUPABASE_URL,window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY);
@@ -141,12 +158,17 @@ $("transferItems").addEventListener("click",event=>{
 $("printReceipt").addEventListener("click",()=>window.print());
 $("hideReceipt").addEventListener("click",()=>{$("receiptWrap").style.display="none";});
 $("transferSearch").addEventListener("input",renderHistory);
+$("transferSearchMode").addEventListener("change",renderHistory);
 $("clearTransferSearch").addEventListener("click",()=>{$("transferSearch").value="";renderHistory();});
 $("transferHistory").addEventListener("click",event=>{
- const view=event.target.closest("[data-view-index]"),print=event.target.closest("[data-print-index]");
- if(!view&&!print)return;
- const index=Number(view?view.dataset.viewIndex:print.dataset.printIndex),receipt=transferHistoryGroups[index];
- if(!receipt)return;showReceipt(receipt);if(print)window.setTimeout(()=>window.print(),250);
+ const view=event.target.closest("[data-view-index]"),print=event.target.closest("[data-print-index]"),edit=event.target.closest("[data-edit-index]"),cancel=event.target.closest("[data-cancel-index]");
+ if(!view&&!print&&!edit&&!cancel)return;
+ const button=view||print||edit||cancel;
+ const index=Number(button.dataset.viewIndex??button.dataset.printIndex??button.dataset.editIndex??button.dataset.cancelIndex),receipt=transferHistoryGroups[index];
+ if(!receipt)return;
+ if(cancel){await cancelReceipt(receipt);return;}
+ if(edit){await editReceipt(receipt);return;}
+ showReceipt(receipt);if(print)window.setTimeout(()=>window.print(),250);
 });
 start().catch(e=>{$("loginMessage").textContent=e.message;});
 })();
