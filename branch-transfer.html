@@ -66,7 +66,7 @@
   <button class="branch-submit" type="submit">CONFIRM ALL ITEMS & CREATE RECEIPT</button>
   <p id="transferMessage" class="branch-message"></p>
  </form></section>
-<section class="branch-panel"><h2>TRANSFER HISTORY</h2><p class="branch-note">Search old transfers by date or receipt number. Open the eye icon to view or print the complete receipt again.</p><div class="history-search"><label>Search by Date or Receipt No.<input id="transferSearch" type="search" placeholder="e.g. 23-12-2026 or BTR-20261223-..."></label><button type="button" id="clearTransferSearch" class="branch-action">CLEAR</button></div><div id="transferHistory">Loading...</div></section>
+<section class="branch-panel"><h2>TRANSFER HISTORY</h2><p class="branch-note">Search old transfers by date or receipt number. Open the eye icon to view or print the complete receipt again.</p><div class="history-search"><label>Search Mode<select id="transferSearchMode"><option value="all">Date or Receipt No.</option><option value="date">Date</option><option value="receipt">Receipt Number</option></select></label><label>Search<input id="transferSearch" type="search" placeholder="Enter date or receipt number"></label><button type="button" id="clearTransferSearch" class="branch-action">CLEAR</button></div><div id="transferHistory">Loading...</div></section>
 <section id="receiptWrap" class="branch-receipt-wrap">
  <div class="receipt-actions"><button type="button" id="printReceipt">PRINT / SAVE PDF</button><button type="button" class="secondary" id="hideReceipt">CLOSE RECEIPT</button></div>
  <article id="receiptPaper" class="receipt-container"></article>
@@ -76,6 +76,6 @@
 <script src="./products.js?v=20261218-shared1"></script>
 <script src="./supabase-config.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./branch-transfer.js?v=20261223-history"></script>
+<script src="./branch-transfer.js?v=20261223-receipt-management"></script>
 </body>
 </html>
