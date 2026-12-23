@@ -65,7 +65,7 @@ function groupTransfers(rows){
 function renderHistory(){
  const holder=$('transferHistory'),term=($('transferSearch').value||'').trim().toLowerCase(),mode=$('transferSearchMode').value;
  const groups=transferHistoryGroups.filter(g=>{const d=new Date(g.created_at),date=d.toLocaleDateString('en-GB'),iso=d.toISOString().slice(0,10),no=(g.receipt_no||'').toLowerCase();if(!term)return true;if(mode==='date')return date.includes(term)||iso.includes(term);if(mode==='receipt')return no.includes(term);return no.includes(term)||date.includes(term)||iso.includes(term);});
- holder.innerHTML=groups.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;color:inherit"><thead><tr><th>Receipt No.</th><th>Route</th><th>Items / Qty</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+groups.map((g,index)=>'<tr style="border-top:1px solid #51452a"><td>'+esc(g.receipt_no)+'</td><td>'+esc(branchName(g.from_branch))+' to '+esc(branchName(g.to_branch))+'</td><td>'+g.items.length+' / '+g.items.reduce((sum,x)=>sum+Number(x.quantity),0)+' PCS</td><td>'+new Date(g.created_at).toLocaleString()+'</td><td>'+esc(g.status||'COMPLETED')+'</td><td><button class="history-view" data-view-index="'+index+'">EYE</button> <button class="history-view" data-print-index="'+index+'">PRINT</button> <button class="history-view" data-edit-index="'+index+'" '+(g.status==='CANCELLED'?'disabled':'')+'>EDIT</button> <button class="history-view" data-cancel-index="'+index+'" '+(g.status==='CANCELLED'?'disabled':'')+'>CANCEL</button></td></tr>').join('')+'</tbody></table></div>':'<p>No matching transfer receipts found.</p>';
+ holder.innerHTML=groups.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;color:inherit"><thead><tr><th>Receipt No.</th><th>Route</th><th>Items / Qty</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+groups.map((g,index)=>'<tr style="border-top:1px solid #51452a"><td>'+esc(g.receipt_no)+'</td><td>'+esc(branchName(g.from_branch))+' to '+esc(branchName(g.to_branch))+'</td><td>'+g.items.length+' / '+g.items.reduce((sum,x)=>sum+Number(x.quantity),0)+' PCS</td><td>'+new Date(g.created_at).toLocaleString()+'</td><td>'+esc(g.status||'COMPLETED')+'</td><td><button class="history-view" data-view-index="'+index+'">👁 VIEW</button> <button class="history-view" data-print-index="'+index+'">PRINT / PDF</button> <button class="history-view" data-edit-index="'+index+'" '+(g.status==='CANCELLED'?'disabled':'')+'>EDIT</button> <button class="history-view" data-cancel-index="'+index+'" '+(g.status==='CANCELLED'?'disabled':'')+'>CANCEL</button> <button class="history-view" data-delete-index="'+index+'" '+(g.status!=='CANCELLED'?'disabled':'')+'>DELETE</button></td></tr>').join('')+'</tbody></table></div>':'<p>No matching transfer receipts found.</p>';
 }
 async function loadHistory(){
  const holder=$('transferHistory');
@@ -125,15 +125,41 @@ async function cancelReceipt(receipt){
  await loadHistory();alert('Receipt cancelled. Stock returned to source branch.');
 }
 async function editReceipt(receipt){
- if(!confirm('Edit quantities for receipt '+receipt.receipt_no+'?'))return;
- const items=[];
- for(const item of receipt.items){const value=prompt('Quantity for '+item.product_code+' - '+item.product_name,String(item.quantity));if(value===null)return;const quantity=Number(value);if(!Number.isInteger(quantity)||quantity<1){alert('Enter a whole quantity greater than zero.');return;}items.push({code:item.product_code,quantity});}
+ if(!confirm('Edit receipt '+receipt.receipt_no+'? You can add/remove items and change quantities.'))return;
+ const items=receipt.items.map(x=>({code:x.product_code,quantity:Number(x.quantity)}));
+ while(true){
+  const list=items.map((x,i)=>(i+1)+'. '+x.code+' — '+x.quantity+' PCS').join('\n');
+  const cmd=prompt('EDIT ITEMS\n'+list+'\n\nType ADD, REMOVE, QTY, or DONE');
+  if(cmd===null)return;
+  const action=cmd.trim().toUpperCase();
+  if(action==='DONE')break;
+  if(action==='ADD'){
+   const code=prompt('Enter product item code');if(code===null)return;
+   const product=productsList.find(p=>p.code===code.trim());if(!product){alert('Product code not found.');continue;}
+   if(items.some(x=>x.code===product.code)){alert('Item already exists in this receipt.');continue;}
+   const qty=Number(prompt('Quantity in PCS'));if(!Number.isInteger(qty)||qty<1){alert('Enter a valid whole quantity.');continue;}
+   items.push({code:product.code,quantity:qty});
+  }else if(action==='REMOVE'||action==='QTY'){
+   const n=Number(prompt('Enter item line number (1-'+items.length+')'));
+   if(!Number.isInteger(n)||n<1||n>items.length){alert('Invalid line number.');continue;}
+   if(action==='REMOVE')items.splice(n-1,1);
+   else{const qty=Number(prompt('New quantity in PCS'));if(!Number.isInteger(qty)||qty<1){alert('Enter a valid whole quantity.');continue;}items[n-1].quantity=qty;}
+  }else alert('Type ADD, REMOVE, QTY, or DONE.');
+ }
+ if(!items.length){alert('A receipt must contain at least one item. Cancel it if all items should be removed.');return;}
  const note=prompt('Transfer note',receipt.note||'');if(note===null)return;
  const shipper=prompt('Shipper',receipt.shipper||'');if(shipper===null)return;
  const deliverBy=prompt('Deliver By',receipt.deliver_by||'');if(deliverBy===null)return;
  const {error}=await db.rpc('edit_inventory_transfer_receipt',{p_receipt_no:receipt.receipt_no,p_items:items,p_note:note,p_shipper:shipper,p_deliver_by:deliverBy});
  if(error){alert('Could not edit receipt: '+error.message);return;}
  await loadHistory();const updated=transferHistoryGroups.find(x=>x.receipt_no===receipt.receipt_no);if(updated)showReceipt(updated);alert('Receipt updated.');
+}
+async function deleteReceipt(receipt){
+ if(receipt.status!=='CANCELLED'){alert('First cancel this receipt. Only cancelled receipts can be permanently deleted.');return;}
+ if(!confirm('PERMANENTLY DELETE '+receipt.receipt_no+'? This cannot be undone.'))return;
+ const {error}=await db.rpc('delete_cancelled_inventory_transfer_receipt',{p_receipt_no:receipt.receipt_no});
+ if(error){alert('Could not delete receipt: '+error.message);return;}
+ await loadHistory();alert('Cancelled receipt permanently deleted.');
 }
 async function start(){
  if(!window.supabase||!window.SUPER_OUD_SUPABASE_URL||!window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY){$("loginMessage").textContent="Supabase configuration is missing.";return;}
@@ -161,13 +187,14 @@ $("transferSearch").addEventListener("input",renderHistory);
 $("transferSearchMode").addEventListener("change",renderHistory);
 $("clearTransferSearch").addEventListener("click",()=>{$("transferSearch").value="";renderHistory();});
 $("transferHistory").addEventListener("click",async event=>{
- const view=event.target.closest("[data-view-index]"),print=event.target.closest("[data-print-index]"),edit=event.target.closest("[data-edit-index]"),cancel=event.target.closest("[data-cancel-index]");
- if(!view&&!print&&!edit&&!cancel)return;
- const button=view||print||edit||cancel;
- const index=Number(button.dataset.viewIndex??button.dataset.printIndex??button.dataset.editIndex??button.dataset.cancelIndex),receipt=transferHistoryGroups[index];
+ const view=event.target.closest("[data-view-index]"),print=event.target.closest("[data-print-index]"),edit=event.target.closest("[data-edit-index]"),cancel=event.target.closest("[data-cancel-index]"),del=event.target.closest("[data-delete-index]");
+ if(!view&&!print&&!edit&&!cancel&&!del)return;
+ const button=view||print||edit||cancel||del;
+ const index=Number(button.dataset.viewIndex??button.dataset.printIndex??button.dataset.editIndex??button.dataset.cancelIndex??button.dataset.deleteIndex),receipt=transferHistoryGroups[index];
  if(!receipt)return;
  if(cancel){await cancelReceipt(receipt);return;}
  if(edit){await editReceipt(receipt);return;}
+ if(del){await deleteReceipt(receipt);return;}
  showReceipt(receipt);if(print)window.setTimeout(()=>window.print(),250);
 });
 start().catch(e=>{$("loginMessage").textContent=e.message;});
