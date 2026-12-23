@@ -111,3 +111,20 @@ revoke all on function public.cancel_inventory_transfer_receipt(text) from publi
 grant execute on function public.create_inventory_transfer_receipt(text,text,jsonb,text,text,text) to authenticated;
 grant execute on function public.edit_inventory_transfer_receipt(text,jsonb,text,text,text) to authenticated;
 grant execute on function public.cancel_inventory_transfer_receipt(text) to authenticated;
+
+
+-- Permanently delete a cancelled receipt only. Active transfers must be cancelled first.
+create or replace function public.delete_cancelled_inventory_transfer_receipt(p_receipt_no text)
+returns boolean language plpgsql security definer set search_path=public as $$
+begin
+ if auth.uid() is null or not exists(select 1 from public.inventory_admins where user_id=auth.uid()) then
+  raise exception 'Only approved inventory admins can delete transfer receipts';
+ end if;
+ if not exists(select 1 from public.inventory_branch_transfers where receipt_no=p_receipt_no and status='CANCELLED') then
+  raise exception 'Only cancelled receipts can be permanently deleted';
+ end if;
+ delete from public.inventory_branch_transfers where receipt_no=p_receipt_no and status='CANCELLED';
+ return true;
+end; $$;
+revoke all on function public.delete_cancelled_inventory_transfer_receipt(text) from public,anon;
+grant execute on function public.delete_cancelled_inventory_transfer_receipt(text) to authenticated;
