@@ -184,13 +184,18 @@ $("transferItems").addEventListener("click",event=>{
 $("printReceipt").addEventListener("click",()=>window.print());
 $("hideReceipt").addEventListener("click",()=>{$("receiptWrap").style.display="none";});
 $("transferSearch").addEventListener("input",renderHistory);
-$("transferSearchMode").addEventListener("change",renderHistory);
+$("transferSearchMode").addEventListener("change",()=>{
+ const mode=$("transferSearchMode").value,input=$("transferSearch");
+ input.type=mode==="date"?"date":"search";
+ input.placeholder=mode==="receipt"?"Enter receipt number (BTR-...)":mode==="date"?"Select transfer date":"Enter date or receipt number";
+ input.value="";renderHistory();
+});
 $("clearTransferSearch").addEventListener("click",()=>{$("transferSearch").value="";renderHistory();});
 $("transferHistory").addEventListener("click",async event=>{
  const view=event.target.closest("[data-view-index]"),print=event.target.closest("[data-print-index]"),edit=event.target.closest("[data-edit-index]"),cancel=event.target.closest("[data-cancel-index]"),del=event.target.closest("[data-delete-index]");
  if(!view&&!print&&!edit&&!cancel&&!del)return;
  const button=view||print||edit||cancel||del;
- const index=Number(button.dataset.viewIndex??button.dataset.printIndex??button.dataset.editIndex??button.dataset.cancelIndex??button.dataset.deleteIndex),receipt=transferHistoryGroups[index];
+ const receipt=transferHistoryGroups.find(g=>g.receipt_no===button.dataset.receiptNo);
  if(!receipt)return;
  if(cancel){await cancelReceipt(receipt);return;}
  if(edit){await editReceipt(receipt);return;}
