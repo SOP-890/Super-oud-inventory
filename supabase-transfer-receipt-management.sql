@@ -62,7 +62,8 @@ begin
  -- Restore old quantities first within this transaction.
  for v_old in select product_code,quantity from public.inventory_branch_transfers where receipt_no=p_receipt_no and status='COMPLETED' for update loop
   update public.inventory_branch_stock set stock=stock+v_old.quantity,updated_at=now() where product_code=v_old.product_code and branch_code=v_from;
-  update public.inventory_branch_stock set stock=stock-v_old.quantity,updated_at=now() where product_code=v_old.product_code and branch_code=v_to;
+  update public.inventory_branch_stock set stock=stock-v_old.quantity,updated_at=now() where product_code=v_old.product_code and branch_code=v_to and stock>=v_old.quantity;
+  if not found then raise exception 'Cannot edit: destination branch no longer has enough stock for %',v_old.product_code; end if;
  end loop;
  delete from public.inventory_branch_transfers where receipt_no=p_receipt_no and status='COMPLETED';
  -- Validate and apply replacement items. Any error rolls back the whole function.
