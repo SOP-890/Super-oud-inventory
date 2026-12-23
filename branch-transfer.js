@@ -105,25 +105,18 @@ async function submitTransfer(event){
  if(!from||!to||from===to){msg.textContent='Choose two different branches.';return;}
  if(!shipper||!deliverBy){msg.textContent='Enter Shipper and Deliver By names.';return;}
  if(!lines.length||lines.some(x=>!x.code||!Number.isInteger(x.quantity)||x.quantity<1)){msg.textContent='Select a product and enter a valid quantity for every row.';return;}
- if(new Set(lines.map(x=>x.code)).size!==lines.length){msg.textContent='Each product can appear only once. Combine its quantity in one row.';return;}
- for(const line of lines){if(line.quantity>stock(line.code,from)){const p=productsList.find(x=>x.code===line.code);msg.textContent='Not enough source stock for '+(p?.name||line.code)+'. Available: '+stock(line.code,from)+' PCS.';return;}}
- button.disabled=true;button.textContent='TRANSFERRING ITEMS...';const completed=[];
- const receiptNo='BTR-'+new Date().toISOString().replace(/[-:TZ.]/g,'').slice(0,14)+'-'+Math.random().toString(36).slice(2,5).toUpperCase();
+ if(new Set(lines.map(x=>x.code)).size!==lines.length){msg.textContent='Each product can appear only once.';return;}
+ button.disabled=true;button.textContent='TRANSFERRING ITEMS...';
  try{
-  for(const line of lines){
-   const {data,error}=await db.rpc('transfer_inventory_between_branches',{p_product_code:line.code,p_from_branch:from,p_to_branch:to,p_quantity:line.quantity,p_note:note||null,p_receipt_no:receiptNo,p_shipper:shipper,p_deliver_by:deliverBy});
-   if(error)throw error;
-   const p=productsList.find(x=>x.code===line.code);completed.push({id:data,product_code:line.code,product_name:p?.name||line.code,quantity:line.quantity});
-  }
-  const {data:updated,error:refreshError}=await db.from('inventory_branch_stock').select('product_code,branch_code,stock');
-  if(refreshError)throw refreshError;stockRows=updated||[];
-  msg.textContent='All '+completed.length+' item(s) transferred successfully. Receipt created below.';
+  const {data:receiptNo,error}=await db.rpc('create_inventory_transfer_receipt',{p_from_branch:from,p_to_branch:to,p_items:lines,p_note:note||null,p_shipper:shipper,p_deliver_by:deliverBy});
+  if(error)throw error;
+  const {data:updated,error:refreshError}=await db.from('inventory_branch_stock').select('product_code,branch_code,stock');if(refreshError)throw refreshError;stockRows=updated||[];
+  const items=lines.map(line=>{const p=productsList.find(x=>x.code===line.code);return {product_code:line.code,product_name:p?.name||line.code,quantity:line.quantity};});
+  msg.textContent='All '+lines.length+' item(s) transferred. Receipt '+receiptNo+' created.';
   $('transferItems').innerHTML='';addTransferLine();f.elements.note.value='';updateBalances();
-  showReceipt({id:completed[0].id,created_at:new Date().toISOString(),from_branch:from,to_branch:to,items:completed,note,shipper,deliver_by:deliverBy,receipt_no:receiptNo});await loadHistory();
- }catch(error){
-  msg.textContent=completed.length?'Partial transfer: '+completed.length+' item(s) completed. Check Recent Transfer Records. Error: '+(error.message||'Unknown error'):'Transfer failed: '+(error.message||'Please try again.');
-  if(completed.length){showReceipt({id:completed[0].id,created_at:new Date().toISOString(),from_branch:from,to_branch:to,items:completed,note,shipper,deliver_by:deliverBy});await loadHistory();}
- }finally{button.disabled=false;button.textContent='CONFIRM ALL ITEMS & CREATE RECEIPT';}
+  showReceipt({id:receiptNo,receipt_no:receiptNo,created_at:new Date().toISOString(),from_branch:from,to_branch:to,items,note,shipper,deliver_by:deliverBy});await loadHistory();
+ }catch(error){msg.textContent='Transfer failed: '+(error.message||'Please try again.');}
+ finally{button.disabled=false;button.textContent='CONFIRM ALL ITEMS & CREATE RECEIPT';}
 }
 async function start(){
  if(!window.supabase||!window.SUPER_OUD_SUPABASE_URL||!window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY){$("loginMessage").textContent="Supabase configuration is missing.";return;}
