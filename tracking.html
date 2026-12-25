@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carton Tracking | Super Oud Inventory</title>
+<link rel="icon" type="image/png" href="./favicon.png">
+<link rel="stylesheet" href="./style.css?v=20261222-branch-transfer">
+<style>
+.track-page{max-width:1100px;margin:28px auto;padding:0 18px 50px;color:#f5edda}
+.track-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.track-brand{display:flex;align-items:center;gap:12px}.track-brand img{width:54px;height:54px;object-fit:contain;background:#fff;border-radius:9px;padding:4px}
+.track-brand h1{margin:0;color:#d7b34b;font-size:clamp(22px,4vw,32px)}.track-brand p{margin:4px 0 0;color:#b9ae96;font-size:12px;letter-spacing:1px}
+.track-nav{display:flex;gap:8px;flex-wrap:wrap}.track-nav a{border:1px solid #b99a48;background:#211d14;color:#f4e8c9;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:700}
+.track-panel{background:#17150f;border:1px solid #66552c;border-radius:14px;padding:20px;margin:16px 0}
+.track-panel h2{margin:0 0 8px;color:#d7b34b;font-size:20px}.track-muted{color:#c3b99f;font-size:13px}
+.track-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.track-panel input,.track-panel select,.track-panel textarea{width:100%;box-sizing:border-box;background:#0d0c09;color:#fff;border:1px solid #66552c;border-radius:7px;padding:12px;font:inherit}
+.track-btn{background:#d7b34b;color:#17130a;border:0;border-radius:7px;padding:12px 16px;font-weight:800;cursor:pointer}.track-btn:disabled{opacity:.55}
+.track-form-row{display:flex;gap:8px;align-items:center}.track-form-row input{flex:1;min-width:0}
+.track-status{font-weight:800;letter-spacing:.4px}.status-PREPARING{color:#e5c56c}.status-DISPATCHED{color:#8bc7ff}.status-IN_TRANSIT{color:#c4a5ff}.status-RECEIVED{color:#85d6a2}.status-ISSUE{color:#ff9999}
+#reader{width:100%;max-width:520px;margin:12px auto;overflow:hidden;border-radius:9px}#reader video{object-fit:cover}
+.track-table-wrap{overflow-x:auto}table.track-table{width:100%;border-collapse:collapse;min-width:700px} .track-table th,.track-table td{padding:10px;border-bottom:1px solid #51452a;text-align:left;font-size:13px}.track-table th{color:#d7b34b}
+.track-message{min-height:18px;color:#f0c46b;font-size:13px}.track-event{padding:8px 0;border-bottom:1px solid #51452a;font-size:13px}
+.track-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.track-card{border:1px solid #66552c;border-radius:9px;padding:12px;background:#201c13}.track-card strong{display:block;color:#e3bd58;font-family:monospace;font-size:15px}.track-card small{color:#c3b99f}
+@media(max-width:700px){.track-grid{grid-template-columns:1fr}.track-panel{padding:15px}}
+</style>
+</head>
+<body>
+<div class="track-page">
+<header class="track-top">
+ <div class="track-brand"><img src="./logo.png" alt="Super Oud"><div><h1>SUPER OUD</h1><p>CARTON BARCODE TRACKING</p></div></div>
+ <nav class="track-nav"><a href="./branch-transfer.html">← BRANCH TRANSFER</a><a href="./index.html">ADMIN HOME</a></nav>
+</header>
+<section id="loginPanel" class="track-panel">
+ <h2>ADMIN SESSION REQUIRED</h2><p id="loginMessage" class="track-muted">Checking your Admin session...</p>
+ <a class="track-btn" href="./index.html" style="display:inline-block;text-decoration:none">GO TO ADMIN LOGIN</a>
+</section>
+<main id="trackingApp" hidden>
+ <section class="track-panel">
+  <h2>SCAN CARTON BARCODE</h2>
+  <p class="track-muted">Scan the Code 128 barcode on a carton label, or type the barcode ID manually.</p>
+  <div class="track-form-row"><input id="barcodeInput" autocomplete="off" placeholder="e.g. SO-BTR-000123-C001"><button id="lookupBtn" class="track-btn" type="button">FIND CARTON</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button id="startCamera" class="track-btn" type="button">OPEN CAMERA SCANNER</button><button id="stopCamera" class="track-btn" type="button" style="background:#302b20;color:#f5edda">STOP CAMERA</button></div>
+  <div id="reader"></div><p id="scanMessage" class="track-message"></p>
+ </section>
+ <section id="cartonPanel" class="track-panel" hidden>
+  <h2>CARTON DETAILS</h2><div id="cartonDetails"></div>
+  <div class="track-grid" style="margin-top:15px">
+   <label>Update Status<select id="newStatus"><option value="PREPARING">PREPARING</option><option value="DISPATCHED">DISPATCHED</option><option value="IN_TRANSIT">IN TRANSIT</option><option value="RECEIVED">RECEIVED</option><option value="ISSUE">ISSUE / PROBLEM</option></select></label>
+   <label>Note (Optional)<input id="statusNote" maxlength="250" placeholder="e.g. Received by branch manager"></label>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="saveStatus" class="track-btn" type="button">SAVE TRACKING UPDATE</button><button id="viewEvents" class="track-btn" type="button" style="background:#302b20;color:#f5edda">VIEW SCAN HISTORY</button></div>
+  <p id="updateMessage" class="track-message"></p><div id="eventHistory"></div>
+ </section>
+ <section class="track-panel">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2>ALL CARTONS</h2><p class="track-muted">Latest registered cartons and their current status.</p></div><button id="refreshList" class="track-btn" type="button">REFRESH</button></div>
+  <div class="track-form-row" style="margin:12px 0"><input id="listSearch" placeholder="Search receipt / carton / branch"><select id="statusFilter" style="max-width:190px"><option value="">ALL STATUS</option><option>PREPARING</option><option>DISPATCHED</option><option>IN_TRANSIT</option><option>RECEIVED</option><option>ISSUE</option></select></div>
+  <div id="cartonList" class="track-table-wrap"><p class="track-muted">Loading...</p></div>
+ </section>
+</main>
+</div>
+<script src="./supabase-config.js?v=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="./tracking.js?v=20261225-carton-tracking"></script>
+</body>
+</html>
