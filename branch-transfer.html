@@ -39,8 +39,9 @@
  <a class="branch-back" href="./index.html">← BACK TO ADMIN</a>
 </header>
 <section id="loginPanel" class="branch-panel branch-login">
- <h2>ADMIN LOGIN</h2><p class="branch-note">Sign in with your approved inventory admin account.</p>
- <form id="loginForm"><input name="email" type="email" placeholder="Admin email" required><input name="password" type="password" placeholder="Password" required><button class="branch-submit" type="submit">SIGN IN</button><p id="loginMessage" class="branch-message"></p></form>
+ <h2>ADMIN SESSION REQUIRED</h2><p class="branch-note">Branch Transfer uses the same login as the main Admin Website. No separate login is needed.</p>
+ <p id="loginMessage" class="branch-message">Checking your Admin session...</p>
+ <a class="branch-action" href="./index.html" style="display:inline-block;text-align:center">GO TO ADMIN WEBSITE LOGIN</a>
 </section>
 <main id="transferApp" hidden>
 <section class="branch-panel">
@@ -76,6 +77,6 @@
 <script src="./products.js?v=20261218-shared1"></script>
 <script src="./supabase-config.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./branch-transfer.js?v=20261225-zebra-fix-4"></script>
+<script src="./branch-transfer.js?v=20261225-shared-admin-session-5"></script>
 </body>
 </html>
