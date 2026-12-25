@@ -89,12 +89,19 @@ function openAirwaybillDialog(receipt){
   if(!Number.isInteger(count)||count<1||count>100){err.textContent='Enter carton count from 1 to 100.';return;}
   if(!(receipt.items||[]).length){err.textContent='No items found in this transfer receipt.';return;}
   button.disabled=true;button.textContent='PREPARING...';err.textContent='';
+  // Open the tab directly inside the click event. Opening it after the database
+  // request can be blocked by Chrome because the user gesture has expired.
+  const printTab=window.open('about:blank','_blank');
+  if(!printTab){
+   err.textContent='Pop-up blocked. Allow pop-ups for this website and try again.';
+   button.disabled=false;button.textContent='OPEN LABEL PREVIEW';return;
+  }
   try{
    if(!window.crypto||!crypto.randomUUID)throw new Error('Secure QR token generator is not available. Open this website using HTTPS.');
    const token=crypto.randomUUID();
    const {data:tokenSaved,error:tokenError}=await db.rpc('set_inventory_transfer_qr_token',{p_receipt_no:receipt.receipt_no,p_token:token});
    if(tokenError)throw tokenError;
-   if(tokenSaved===false)throw new Error('Could not attach QR token to this receipt.');
+   if(tokenSaved!==true)throw new Error('Could not attach QR token to this receipt. Please check the QR-token SQL migration.');
    const params=new URLSearchParams({
     token,cartons:String(count),receipt:String(receipt.receipt_no||''),
     date:String(receipt.created_at||new Date().toISOString()),
@@ -102,11 +109,12 @@ function openAirwaybillDialog(receipt){
     types:String(receipt.items.length),
     qty:String(receipt.items.reduce((s,x)=>s+Number(x.quantity||0),0))
    });
-   const printUrl='./transfer-airwaybill.html?'+params.toString();
-   const printTab=window.open(printUrl,'_blank');
-   if(!printTab)throw new Error('Pop-up blocked. Allow pop-ups for this website and try again.');
+   const printUrl=new URL('./transfer-airwaybill.html',location.href);
+   printUrl.search=params.toString();
+   printTab.location.href=printUrl.href;
    modal.remove();
   }catch(error){
+   try{printTab.close();}catch(_){}
    err.textContent='Could not prepare label: '+(error.message||String(error));
    button.disabled=false;button.textContent='OPEN LABEL PREVIEW';
   }
