@@ -183,15 +183,21 @@ async function deleteReceipt(receipt){
 async function start(){
  if(!window.supabase||!window.SUPER_OUD_SUPABASE_URL||!window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY){$("loginMessage").textContent="Supabase configuration is missing.";return;}
  db=window.supabase.createClient(window.SUPER_OUD_SUPABASE_URL,window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY);
- const {data:{session}}=await db.auth.getSession();
- if(session){try{await checkAdmin(session.user);showApp();await loadData();}catch(e){$("loginMessage").textContent=e.message;$("loginPanel").hidden=false;}}
+ const {data:{session},error}=await db.auth.getSession();
+ if(error)throw error;
+ if(!session){
+  $("loginMessage").textContent="Please sign in on the main Admin Website first. Then open Branch Transfer again.";
+  return;
+ }
+ try{
+  await checkAdmin(session.user);
+  showApp();
+  await loadData();
+ }catch(e){
+  $("loginMessage").textContent="Admin session could not be verified: "+(e.message||"Please return to the Admin Website and sign in again.");
+  $("loginPanel").hidden=false;
+ }
 }
-$("loginForm").addEventListener("submit",async e=>{
- e.preventDefault();const f=e.currentTarget,button=f.querySelector("button"),msg=$("loginMessage");button.disabled=true;msg.textContent="Signing in...";
- try{const {data,error}=await db.auth.signInWithPassword({email:f.elements.email.value.trim(),password:f.elements.password.value});if(error)throw error;await checkAdmin(data.user);showApp();await loadData();}
- catch(error){msg.textContent=error.message;}
- finally{button.disabled=false;}
-});
 $("transferForm").addEventListener("change",updateBalances);
 $("transferForm").addEventListener("submit",submitTransfer);
 $("addTransferItem").addEventListener("click",addTransferLine);
