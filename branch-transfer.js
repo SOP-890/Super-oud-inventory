@@ -97,6 +97,7 @@ function openAirwaybillDialog(receipt){
 }
 
 function showReceipt(receipt){
+ currentReceiptForLabel=receipt;
  const when=new Date(receipt.created_at||Date.now()),lines=receipt.items||[];
  const dateText=[String(when.getDate()).padStart(2,'0'),String(when.getMonth()+1).padStart(2,'0'),when.getFullYear()].join('-');
  const total=lines.reduce((sum,x)=>sum+Number(x.quantity),0);
@@ -211,13 +212,14 @@ $("transferSearchMode").addEventListener("change",()=>{
 $("clearTransferSearch").addEventListener("click",()=>{$("transferSearch").value="";renderHistory();});
 $("transferHistory").addEventListener("click",async event=>{
  const view=event.target.closest("[data-view-index]"),print=event.target.closest("[data-print-index]"),label=event.target.closest("[data-label-index]"),edit=event.target.closest("[data-edit-index]"),cancel=event.target.closest("[data-cancel-index]"),del=event.target.closest("[data-delete-index]");
- if(!view&&!print&&!edit&&!cancel&&!del)return;
- const button=view||print||edit||cancel||del;
+ if(!view&&!print&&!label&&!edit&&!cancel&&!del)return;
+ const button=view||print||label||edit||cancel||del;
  const receipt=transferHistoryGroups.find(g=>g.receipt_no===button.dataset.receiptNo);
  if(!receipt)return;
  if(cancel){await cancelReceipt(receipt);return;}
  if(edit){await editReceipt(receipt);return;}
  if(del){await deleteReceipt(receipt);return;}
+ if(label){openAirwaybillDialog(receipt);return;}
  showReceipt(receipt);if(print)window.setTimeout(()=>window.print(),250);
 });
 start().catch(e=>{$("loginMessage").textContent=e.message;});
