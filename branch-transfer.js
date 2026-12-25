@@ -111,6 +111,7 @@ function openAirwaybillDialog(receipt){
    });
    const printUrl=new URL('./transfer-airwaybill.html',location.href);
    printUrl.search=params.toString();
+   printUrl.searchParams.set('v','20261225-pdf-download-1');
    printTab.location.href=printUrl.href;
    modal.remove();
   }catch(error){
