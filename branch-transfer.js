@@ -79,7 +79,7 @@ function openAirwaybillDialog(receipt){
  const old=$('airwaybillDialog');if(old)old.remove();
  const modal=document.createElement('div');modal.id='airwaybillDialog';
  modal.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px';
- modal.innerHTML='<section style="background:#171717;color:#f7f2e6;border:1px solid #b9984d;border-radius:12px;padding:22px;width:min(480px,100%)"><h2 style="color:#d8b65d;margin:0 0 8px">ZEBRA QR AIR WAYBILL LABEL</h2><p>Receipt: <b>'+esc(receipt.receipt_no)+'</b></p><label style="display:block;margin:16px 0">Number of Cartons<input id="airwaybillCartons" type="number" min="1" max="100" value="1" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin-top:7px"></label><p style="font-size:13px;color:#c9c0aa">QR stores only a short secure receipt token. Scan to view all item photos, codes, quantities and prices.</p><p id="airwaybillError" style="color:#ff9999"></p><div style="display:flex;gap:10px;justify-content:flex-end"><button id="airwaybillClose" type="button" style="padding:11px 18px">CLOSE</button><button id="airwaybillGenerate" type="button" style="padding:11px 18px;background:#b9984d;color:#111;border:0;border-radius:6px;font-weight:bold">GENERATE & PRINT</button></div></section>';
+ modal.innerHTML='<section style="background:#171717;color:#f7f2e6;border:1px solid #b9984d;border-radius:12px;padding:22px;width:min(480px,100%)"><h2 style="color:#d8b65d;margin:0 0 8px">ZEBRA QR AIR WAYBILL LABEL</h2><p>Receipt: <b>'+esc(receipt.receipt_no)+'</b></p><label style="display:block;margin:16px 0">Number of Cartons<input id="airwaybillCartons" type="number" min="1" max="100" value="1" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin-top:7px"></label><p style="font-size:13px;color:#c9c0aa">A small QR code will open the complete item list after scanning.</p><p id="airwaybillError" style="color:#ff9999"></p><div style="display:flex;gap:10px;justify-content:flex-end"><button id="airwaybillClose" type="button" style="padding:11px 18px">CLOSE</button><button id="airwaybillGenerate" type="button" style="padding:11px 18px;background:#b9984d;color:#111;border:0;border-radius:6px;font-weight:bold">OPEN LABEL PREVIEW</button></div></section>';
  document.body.appendChild(modal);
  modal.querySelector('#airwaybillClose').onclick=()=>modal.remove();
  modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
@@ -87,31 +87,28 @@ function openAirwaybillDialog(receipt){
   const button=modal.querySelector('#airwaybillGenerate');
   const count=Number(modal.querySelector('#airwaybillCartons').value),err=modal.querySelector('#airwaybillError');
   if(!Number.isInteger(count)||count<1||count>100){err.textContent='Enter carton count from 1 to 100.';return;}
-  const items=receipt.items||[];
-  if(!items.length){err.textContent='No items found in this transfer receipt.';return;}
-  const printWin=window.open('','_blank');
-  if(!printWin){err.textContent='Allow pop-ups for this website, then try again.';return;}
-  button.disabled=true;button.textContent='PREPARING QR...';err.textContent='';
+  if(!(receipt.items||[]).length){err.textContent='No items found in this transfer receipt.';return;}
+  button.disabled=true;button.textContent='PREPARING...';err.textContent='';
   try{
    if(!window.crypto||!crypto.randomUUID)throw new Error('Secure QR token generator is not available. Open this website using HTTPS.');
    const token=crypto.randomUUID();
    const {data:tokenSaved,error:tokenError}=await db.rpc('set_inventory_transfer_qr_token',{p_receipt_no:receipt.receipt_no,p_token:token});
    if(tokenError)throw tokenError;
    if(tokenSaved===false)throw new Error('Could not attach QR token to this receipt.');
-   const payload={receipt_no:receipt.receipt_no,date:receipt.created_at||new Date().toISOString(),from_branch:branchName(receipt.from_branch),to_branch:branchName(receipt.to_branch),items};
-   const qrUrl='https://sop-890.github.io/Super-oud-inventory/transfer-label.html?token='+encodeURIComponent(token);
-   const cartonLabels=Array.from({length:count},(_,i)=>{
-    const carton=String(i+1).padStart(3,'0')+'/'+String(count).padStart(3,'0');
-    return '<article class="label"><header><div class="brand">SUPER OUD<br>PERFUME</div><div class="label-title">INTERNAL TRANSFER<br><small>AIR WAYBILL · OWN BRANCH / EXHIBITION</small></div></header><div class="notice">INTERNAL LOGISTICS LABEL · NOT FOR EXTERNAL SHIPPING</div><table class="meta"><tr><th>FROM</th><td>'+esc(payload.from_branch)+'</td></tr><tr><th>TO</th><td>'+esc(payload.to_branch)+'</td></tr><tr><th>DATE</th><td>'+new Date(payload.date).toLocaleDateString('en-GB')+'</td></tr><tr><th>RECEIPT NO.</th><td>'+esc(payload.receipt_no)+'</td></tr><tr><th>CARTON</th><td>'+carton+'</td></tr><tr><th>ITEM TYPES</th><td>'+items.length+'</td></tr><tr><th>TOTAL QTY</th><td>'+items.reduce((s,x)=>s+Number(x.quantity),0).toLocaleString()+' PCS</td></tr></table><div class="qr-area"><div class="qr" id="qr'+i+'"></div><div><b>SCAN QR TO VIEW ITEMS</b><p>Product photos<br>Item codes · Quantities<br>Unit prices</p><strong>'+esc(payload.receipt_no)+'</strong></div></div><footer>SUPER OUD PERFUME · UAE</footer></article>';
-   }).join('');
-   const qrScript=Array.from({length:count},(_,i)=>'new QRCode(document.getElementById("qr'+i+'"),{text:'+JSON.stringify(qrUrl)+',width:190,height:190,correctLevel:QRCode.CorrectLevel.H});').join('');
-   printWin.document.open();
-   printWin.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Super Oud QR Air Waybill</title><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><style>@page{size:4in 6in;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;font-family:Arial,sans-serif;color:#111}.label{width:4in;height:6in;padding:.16in;page-break-after:always;break-after:page;overflow:hidden;display:flex;flex-direction:column}.label:last-child{page-break-after:auto;break-after:auto}header{height:.72in;flex-shrink:0;display:flex;background:#111;color:#fff;border:2px solid #111}.brand{width:40%;font-weight:900;font-size:20px;padding:8px;display:flex;align-items:center}.label-title{width:60%;font-size:15px;font-weight:900;text-align:center;display:flex;flex-direction:column;justify-content:center;padding:4px}.label-title small{font-size:10px}.notice{text-align:center;font-size:8px;font-weight:bold;letter-spacing:.4px;padding:5px;border-bottom:1px solid #111}.meta{border-collapse:collapse;width:100%;margin-top:9px}.meta th,.meta td{border:1px solid #111;padding:7px;font-size:11px;text-align:left}.meta th{width:34%;background:#111;color:#fff;font-size:10px}.qr-area{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;border:2px solid #111;margin-top:12px;padding:10px}.qr{width:194px;height:194px;flex-shrink:0}.qr img,.qr canvas{width:190px!important;height:190px!important}.qr-area>div:last-child{text-align:center;font-size:12px;line-height:1.5}.qr-area p{font-size:10px;line-height:1.5}footer{text-align:center;font-weight:bold;font-size:9px;padding:8px;margin-top:8px}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>'+cartonLabels+'<script>window.onload=function(){if(!window.QRCode){document.body.insertAdjacentHTML("afterbegin","<p>QR library failed to load. Check internet connection and print again.</p>");return;}'+qrScript+'setTimeout(function(){window.focus();window.print();},900)};<\/script></body></html>');
-   printWin.document.close();modal.remove();
+   const params=new URLSearchParams({
+    token,cartons:String(count),receipt:String(receipt.receipt_no||''),
+    date:String(receipt.created_at||new Date().toISOString()),
+    from:branchName(receipt.from_branch),to:branchName(receipt.to_branch),
+    types:String(receipt.items.length),
+    qty:String(receipt.items.reduce((s,x)=>s+Number(x.quantity||0),0))
+   });
+   const printUrl='./transfer-airwaybill.html?'+params.toString();
+   const printTab=window.open(printUrl,'_blank');
+   if(!printTab)throw new Error('Pop-up blocked. Allow pop-ups for this website and try again.');
+   modal.remove();
   }catch(error){
-   printWin.close();
-   err.textContent='Could not prepare QR: '+(error.message||String(error));
-   button.disabled=false;button.textContent='GENERATE & PRINT';
+   err.textContent='Could not prepare label: '+(error.message||String(error));
+   button.disabled=false;button.textContent='OPEN LABEL PREVIEW';
   }
  };
 }
