@@ -5,72 +5,97 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Super Oud - Zebra Air Waybill</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:18px;background:#e9e9e9;color:#111;font-family:Arial,Helvetica,sans-serif}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#e9e9e9;color:#111;font-family:Arial,Helvetica,sans-serif}
 .toolbar{max-width:620px;margin:0 auto 16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.toolbar button{border:0;border-radius:7px;padding:12px 20px;font-weight:800;cursor:pointer;background:#b9984d;color:#111}
-.toolbar button.secondary{background:#222;color:#fff}
-.toolbar button:disabled{opacity:.5;cursor:wait}
-#status{max-width:620px;margin:0 auto 12px;text-align:center;font-size:13px}
-.label{width:4in;height:6in;margin:0 auto;background:#fff;padding:.16in;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 12px #0002}
-.label:last-child{page-break-after:auto;break-after:auto}
-header{height:.72in;flex-shrink:0;display:flex;background:#111;color:#fff;border:2px solid #111}
+.toolbar button{border:0;border-radius:7px;padding:12px 18px;font-weight:800;cursor:pointer;background:#b9984d;color:#111}
+.toolbar button.secondary{background:#222;color:#fff}.toolbar button:disabled{opacity:.5;cursor:wait}
+#status{max-width:620px;margin:0 auto 12px;text-align:center;font-size:13px;line-height:1.5}
+.label{width:4in;height:6in;margin:0 auto 18px;background:#fff;padding:.16in;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 12px #0002}
+.label header{height:.72in;flex-shrink:0;display:flex;background:#111;color:#fff;border:2px solid #111}
 .brand{width:40%;font-weight:900;font-size:20px;padding:8px;display:flex;align-items:center}
 .label-title{width:60%;font-size:15px;font-weight:900;text-align:center;display:flex;flex-direction:column;justify-content:center;padding:4px}
-.label-title small{font-size:10px}
-.notice{text-align:center;font-size:8px;font-weight:bold;letter-spacing:.4px;padding:5px;border-bottom:1px solid #111}
-.meta{border-collapse:collapse;width:100%;margin-top:9px}
-.meta th,.meta td{border:1px solid #111;padding:7px;font-size:11px;text-align:left}
+.label-title small{font-size:10px}.notice{text-align:center;font-size:8px;font-weight:bold;letter-spacing:.4px;padding:5px;border-bottom:1px solid #111}
+.meta{border-collapse:collapse;width:100%;margin-top:9px}.meta th,.meta td{border:1px solid #111;padding:7px;font-size:11px;text-align:left}
 .meta th{width:34%;background:#111;color:#fff;font-size:10px}
 .qr-area{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;border:2px solid #111;margin-top:12px;padding:10px;min-height:2.25in}
-.qr{width:194px;height:194px;flex-shrink:0;display:grid;place-items:center}
-.qr img,.qr canvas{width:190px!important;height:190px!important;image-rendering:pixelated}
-.qr-area>div:last-child{text-align:center;font-size:12px;line-height:1.5}
-.qr-area p{font-size:10px;line-height:1.5}
+.qr{width:194px;height:194px;flex-shrink:0;display:grid;place-items:center}.qr img,.qr canvas{width:190px!important;height:190px!important;image-rendering:pixelated}
+.qr-area>div:last-child{text-align:center;font-size:12px;line-height:1.5}.qr-area p{font-size:10px;line-height:1.5}
 footer{text-align:center;font-weight:bold;font-size:9px;padding:8px;margin-top:8px}
+@media(max-width:480px){body{padding:8px}.label{transform-origin:top center;max-width:100%}}
 @page{size:4in 6in;margin:0}
-@media print{
- html,body{width:4in;height:6in;margin:0!important;padding:0!important;background:#fff!important}
- .toolbar,#status{display:none!important}
- .label{width:4in;height:6in;margin:0;padding:.16in;box-shadow:none;page-break-after:always;break-after:page}
- body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-}
+@media print{html,body{width:4in;margin:0!important;padding:0!important;background:#fff!important}.toolbar,#status{display:none!important}.label{width:4in;height:6in;margin:0;padding:.16in;box-shadow:none;page-break-after:always;break-after:page}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
 <div class="toolbar">
- <button type="button" id="printBtn" disabled>PREPARING QR...</button>
+ <button type="button" id="pdfBtn" disabled>PREPARING PDF...</button>
+ <button type="button" id="printBtn" disabled class="secondary">BROWSER PRINT</button>
  <button type="button" class="secondary" id="closeBtn">CLOSE</button>
 </div>
 <p id="status">Preparing your 4 × 6 inch Zebra label...</p>
 <main id="labels"></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 (()=>{
  const p=new URLSearchParams(location.search),count=Number(p.get("cartons")||1);
  const receipt=p.get("receipt")||"",token=p.get("token")||"";
- const status=document.getElementById("status"),printBtn=document.getElementById("printBtn");
+ const status=document.getElementById("status"),pdfBtn=document.getElementById("pdfBtn"),printBtn=document.getElementById("printBtn");
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  document.getElementById("closeBtn").onclick=()=>window.close();
- if(!token||!receipt||!Number.isInteger(count)||count<1||count>100){status.textContent="Invalid label information. Please return to Branch Transfer and generate the label again.";return;}
+ if(!token||!receipt||!Number.isInteger(count)||count<1||count>100){status.textContent="Invalid label information. Return to Branch Transfer and generate the label again.";return;}
  const scanUrl=new URL("./transfer-label.html",location.href);scanUrl.searchParams.set("token",token);
  const labels=document.getElementById("labels");
  labels.innerHTML=Array.from({length:count},(_,i)=>'<article class="label"><header><div class="brand">SUPER OUD<br>PERFUME</div><div class="label-title">INTERNAL TRANSFER<br><small>AIR WAYBILL · OWN BRANCH / EXHIBITION</small></div></header><div class="notice">INTERNAL LOGISTICS LABEL · NOT FOR EXTERNAL SHIPPING</div><table class="meta"><tr><th>FROM</th><td>'+esc(p.get("from")||"")+'</td></tr><tr><th>TO</th><td>'+esc(p.get("to")||"")+'</td></tr><tr><th>DATE</th><td>'+esc(p.get("date")?new Date(p.get("date")).toLocaleDateString("en-GB"):"")+'</td></tr><tr><th>RECEIPT NO.</th><td>'+esc(receipt)+'</td></tr><tr><th>CARTON</th><td>'+String(i+1).padStart(3,"0")+'/'+String(count).padStart(3,"0")+'</td></tr><tr><th>ITEM TYPES</th><td>'+esc(p.get("types")||"")+'</td></tr><tr><th>TOTAL QTY</th><td>'+Number(p.get("qty")||0).toLocaleString()+' PCS</td></tr></table><div class="qr-area"><div class="qr" id="qr'+i+'"></div><div><b>SCAN QR TO VIEW ITEMS</b><p>Product photos<br>Item codes · Quantities<br>Unit prices</p><strong>'+esc(receipt)+'</strong></div></div><footer>SUPER OUD PERFUME · UAE</footer></article>').join("");
  const ids=Array.from({length:count},(_,i)=>"qr"+i);
- const ready=()=>{
-  const ok=ids.every(id=>{const el=document.getElementById(id);return !!el.querySelector("img,canvas");});
-  if(!ok)return false;
-  printBtn.disabled=false;printBtn.textContent="PRINT LABEL";status.textContent="QR ready. Choose your Zebra printer and select 4 × 6 inch (100 × 150 mm) paper.";return true;
- };
- if(!window.QRCode){status.textContent="QR library could not load. Check your internet connection and refresh this page.";return;}
+ const ready=()=>ids.every(id=>{const el=document.getElementById(id);return !!el.querySelector("img,canvas");});
+ if(!window.QRCode){status.textContent="QR generator failed to load. Check internet and refresh.";return;}
  try{
   ids.forEach(id=>new QRCode(document.getElementById(id),{text:scanUrl.href,width:190,height:190,correctLevel:QRCode.CorrectLevel.M}));
-  let tries=0;const check=()=>{if(!ready()&&tries++<30)setTimeout(check,150);else if(tries>=30)status.textContent="QR could not be generated. Refresh the page and try again.";};check();
- }catch(e){status.textContent="QR generation failed: "+e.message;}
- printBtn.onclick=()=>{
-  if(printBtn.disabled)return;
-  try{window.focus();window.print();}catch(e){status.textContent="Print could not start. Please use Ctrl + P."; }
+  let tries=0;
+  const check=()=>{
+   if(ready()){
+    pdfBtn.disabled=false;pdfBtn.textContent="DOWNLOAD 4×6 PDF";
+    printBtn.disabled=false;printBtn.textContent="BROWSER PRINT";
+    status.textContent="Ready. Recommended: DOWNLOAD 4×6 PDF, then open it and print using Zebra at Actual size / 100%.";
+   }else if(tries++<40){setTimeout(check,150);}
+   else{status.textContent="QR could not be generated. Refresh and try again.";}
+  };check();
+ }catch(e){status.textContent="QR generation failed: "+e.message;return;}
+ pdfBtn.onclick=()=>{
+  if(!ready())return;
+  if(!window.jspdf||!window.jspdf.jsPDF){status.textContent="PDF engine did not load. Refresh this page and try again.";return;}
+  try{
+   const {jsPDF}=window.jspdf;
+   const doc=new jsPDF({orientation:"portrait",unit:"mm",format:[101.6,152.4],compress:true});
+   for(let i=0;i<count;i++){
+    if(i>0)doc.addPage([101.6,152.4],"portrait");
+    const x=5,w=91.6;
+    doc.setFillColor(17,17,17);doc.rect(x,5,w,19,"F");
+    doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(15);doc.text("SUPER OUD",9,13);
+    doc.setFontSize(8);doc.text("PERFUME",9,19);
+    doc.setFontSize(10);doc.text("INTERNAL TRANSFER",58,12,{align:"center"});doc.setFontSize(6.5);doc.text("AIR WAYBILL - OWN BRANCH / EXHIBITION",58,18,{align:"center"});
+    doc.setTextColor(0,0,0);doc.setFontSize(6.5);doc.text("INTERNAL LOGISTICS LABEL - NOT FOR EXTERNAL SHIPPING",50.8,28,{align:"center"});
+    const rows=[["FROM",p.get("from")||""],["TO",p.get("to")||""],["DATE",p.get("date")?new Date(p.get("date")).toLocaleDateString("en-GB"):""],["RECEIPT NO.",receipt],["CARTON",String(i+1).padStart(3,"0")+"/"+String(count).padStart(3,"0")],["ITEM TYPES",p.get("types")||""],["TOTAL QTY",Number(p.get("qty")||0).toLocaleString()+" PCS"]];
+    let y=33;
+    rows.forEach(([k,v])=>{doc.setDrawColor(20);doc.rect(x,y,w,8);doc.setFillColor(20,20,20);doc.rect(x,y,29,8,"F");doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(255,255,255);doc.text(k,7,y+5.2);doc.setTextColor(0,0,0);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(String(v).slice(0,38),36,y+5.2);y+=8;});
+    doc.setDrawColor(0);doc.setLineWidth(.6);doc.rect(7,92,87,49);
+    const canvas=document.querySelector("#qr"+i+" canvas");
+    const img=document.querySelector("#qr"+i+" img");
+    const data=canvas?canvas.toDataURL("image/png"):(img?img.src:null);
+    if(!data)throw new Error("QR image is not ready for PDF.");
+    doc.addImage(data,"PNG",10,96,39,39);
+    doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("SCAN QR TO VIEW ITEMS",72,108,{align:"center"});
+    doc.setFont("helvetica","normal");doc.setFontSize(7);doc.text(["Product photos","Item codes - Quantities","Unit prices"],72,115,{align:"center"});
+    doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text(receipt.slice(0,28),72,132,{align:"center"});
+    doc.setFontSize(7);doc.text("SUPER OUD PERFUME - UAE",50.8,147,{align:"center"});
+   }
+   const safe=receipt.replace(/[^a-z0-9_-]/gi,"_");
+   doc.save("Super-Oud-"+safe+"-Zebra-4x6.pdf");
+   status.textContent="PDF download started. Open the downloaded PDF and print with Zebra: Paper 4×6 inch, Actual size / 100%, no Fit to page.";
+  }catch(e){status.textContent="PDF creation failed: "+(e.message||String(e));}
  };
+ printBtn.onclick=()=>{if(!printBtn.disabled){window.focus();window.print();}};
 })();
 </script>
 </body>
