@@ -98,6 +98,8 @@ function openAirwaybillDialog(receipt){
   }
   try{
    if(!window.crypto||!crypto.randomUUID)throw new Error('Secure QR token generator is not available. Open this website using HTTPS.');
+   const {data:registeredCartons,error:trackingError}=await db.rpc('register_inventory_transfer_cartons',{p_receipt_no:receipt.receipt_no,p_carton_count:count});
+   if(trackingError)throw trackingError;
    const token=crypto.randomUUID();
    const {data:tokenSaved,error:tokenError}=await db.rpc('set_inventory_transfer_qr_token',{p_receipt_no:receipt.receipt_no,p_token:token});
    if(tokenError)throw tokenError;
