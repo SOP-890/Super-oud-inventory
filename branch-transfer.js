@@ -200,7 +200,8 @@ $("transferItems").addEventListener("click",event=>{
  if($("transferItems").querySelectorAll(".transfer-line").length>1)button.closest(".transfer-line").remove();
  updateBalances();
 });
-$("printReceipt").addEventListener("click",()=>window.print());\n$("printAirwaybill").addEventListener("click",()=>{if(currentReceiptForLabel)openAirwaybillDialog(currentReceiptForLabel);});
+$("printReceipt").addEventListener("click",()=>window.print());
+$("printAirwaybill").addEventListener("click",()=>{if(currentReceiptForLabel)openAirwaybillDialog(currentReceiptForLabel);});
 $("hideReceipt").addEventListener("click",()=>{$("receiptWrap").style.display="none";});
 $("transferSearch").addEventListener("input",renderHistory);
 $("transferSearchMode").addEventListener("change",()=>{
