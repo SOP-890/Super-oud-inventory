@@ -16,33 +16,48 @@ body{margin:0;padding:16px;background:#f4f1e9;color:#171717;font-family:Arial,sa
 .details{display:flex;gap:18px;flex-wrap:wrap}
 .detail{font-size:13px;color:#555}
 .detail b{display:block;margin-top:4px;font-size:17px;color:#171717}
-.empty,.error{max-width:760px;margin:24px auto;padding:18px;background:#fff;border-radius:10px;text-align:center}
+.message{max-width:760px;margin:24px auto;padding:18px;background:#fff;border-radius:10px;text-align:center}
 @media(max-width:420px){body{padding:9px}.item{grid-template-columns:92px minmax(0,1fr);gap:10px;padding:10px}.photo,.photo-missing{width:92px;height:92px}.name{font-size:15px}.details{gap:12px}.detail b{font-size:15px}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
 </head>
 <body>
-<main id="items"><div class="empty">Loading item details...</div></main>
+<main id="items"><div class="message">Loading item details...</div></main>
 <script>
-(()=> {
+(async()=>{
  const target=document.getElementById("items");
  const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ const message=text=>{target.innerHTML='<div class="message">'+esc(text)+'</div>';};
  try{
-  const raw=new URLSearchParams(location.search).get("data");
-  if(!raw)throw new Error("QR information is missing.");
-  const normalized=raw.replace(/-/g,"+").replace(/_/g,"/");
-  const payload=JSON.parse(decodeURIComponent(escape(atob(normalized))));
+  const params=new URLSearchParams(location.search);
+  let payload=null;
+  const token=params.get("token");
+  if(token){
+   if(!window.supabase||!window.SUPER_OUD_SUPABASE_URL||!window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY)throw new Error("Could not connect to the inventory service.");
+   const client=window.supabase.createClient(window.SUPER_OUD_SUPABASE_URL,window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY);
+   const {data,error}=await client.rpc("get_inventory_transfer_qr_details",{p_token:token});
+   if(error)throw error;
+   if(!data)throw new Error("This transfer QR is invalid, cancelled or no longer available.");
+   payload=data;
+  }else{
+   // Keep previously printed QR labels working during the transition.
+   const raw=params.get("data");
+   if(!raw)throw new Error("QR information is missing.");
+   const normalized=raw.replace(/-/g,"+").replace(/_/g,"/");
+   payload=JSON.parse(decodeURIComponent(escape(atob(normalized))));
+  }
   const items=Array.isArray(payload.items)?payload.items:[];
-  if(!items.length){target.innerHTML='<div class="empty">No item details found.</div>';return;}
+  if(!items.length){message("No item details found.");return;}
   target.innerHTML=items.map((item,index)=>{
    const code=String(item.code??"");
    return '<article class="item"><div class="photo-slot" id="photo-'+index+'"><div class="photo-missing">PHOTO<br>NOT AVAILABLE</div></div><div><div class="name">'+esc(item.name||code||"Product")+'</div><div class="code">ITEM CODE: '+esc(code)+'</div><div class="details"><div class="detail">QUANTITY<b>'+Number(item.quantity||0).toLocaleString()+' PCS</b></div><div class="detail">UNIT PRICE<b>'+esc(item.price||"Not available")+'</b></div></div></div></article>';
   }).join("");
   items.forEach((item,index)=>{
-   const slot=document.getElementById("photo-"+index);
-   const img=document.createElement("img");
+   const slot=document.getElementById("photo-"+index),img=document.createElement("img");
    img.className="photo";img.alt=item.name||"Product photo";
    const code=String(item.code??"");
-   const candidates=[item.image_url,...["jpg","png","jpeg","webp"].map(ext=>code+"."+ext)].filter(Boolean);
+   const candidates=[item.image_url,...["jpg","png","jpeg","webp"].map(ext=>"./"+encodeURIComponent(code)+"."+ext)].filter(Boolean);
    let next=0;
    const tryNext=()=>{
     if(next>=candidates.length){img.remove();return;}
@@ -52,7 +67,7 @@ body{margin:0;padding:16px;background:#f4f1e9;color:#171717;font-family:Arial,sa
    slot.replaceChildren(img);
    tryNext();
   });
- }catch(error){target.innerHTML='<div class="error">Could not load item details: '+String(error.message||error)+'</div>';}
+ }catch(error){message("Could not load item details: "+(error.message||String(error)));}
 })();
 </script>
 </body>
