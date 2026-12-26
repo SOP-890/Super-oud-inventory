@@ -97,15 +97,10 @@ function openAirwaybillDialog(receipt){
    button.disabled=false;button.textContent='OPEN LABEL PREVIEW';return;
   }
   try{
-   if(!window.crypto||!crypto.randomUUID)throw new Error('Secure QR token generator is not available. Open this website using HTTPS.');
    const {data:registeredCartons,error:trackingError}=await db.rpc('register_inventory_transfer_cartons',{p_receipt_no:receipt.receipt_no,p_carton_count:count});
    if(trackingError)throw trackingError;
-   const token=crypto.randomUUID();
-   const {data:tokenSaved,error:tokenError}=await db.rpc('set_inventory_transfer_qr_token',{p_receipt_no:receipt.receipt_no,p_token:token});
-   if(tokenError)throw tokenError;
-   if(tokenSaved!==true)throw new Error('Could not attach QR token to this receipt. Please check the QR-token SQL migration.');
    const params=new URLSearchParams({
-    token,cartons:String(count),receipt:String(receipt.receipt_no||''),
+    cartons:String(count),receipt:String(receipt.receipt_no||''),
     date:String(receipt.created_at||new Date().toISOString()),
     from:branchName(receipt.from_branch),to:branchName(receipt.to_branch),
     types:String(receipt.items.length),
@@ -113,7 +108,7 @@ function openAirwaybillDialog(receipt){
    });
    const printUrl=new URL('./transfer-airwaybill.html',location.href);
    printUrl.search=params.toString();
-   printUrl.searchParams.set('v','20261226-barcode-print-3');
+   printUrl.searchParams.set('v','20261226-barcode-only-4');
    printTab.location.href=printUrl.href;
    modal.remove();
   }catch(error){
