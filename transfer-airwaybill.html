@@ -19,7 +19,7 @@
 .meta th{width:34%;background:#111;color:#fff;font-size:10px}
 .qr-area{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;border:2px solid #111;margin-top:12px;padding:10px;min-height:2.05in}
 .qr{width:176px;height:176px;flex-shrink:0;display:grid;place-items:center}.qr img,.qr canvas{width:172px!important;height:172px!important;image-rendering:pixelated}
-.qr-area>div:last-child{text-align:center;font-size:12px;line-height:1.5}.qr-area p{font-size:10px;line-height:1.5}.barcode-area{height:.72in;flex-shrink:0;text-align:center;padding:5px 6px 3px;border:1px solid #111;margin-top:8px;background:#fff}.barcode-area canvas{width:3.05in;height:.38in;max-width:100%}.barcode-area strong{display:block;font-family:monospace;font-size:9px;letter-spacing:.8px;margin-top:1px}
+.qr-area>div:last-child{text-align:center;font-size:12px;line-height:1.5}.qr-area p{font-size:10px;line-height:1.5}.barcode-area{height:.82in;flex-shrink:0;text-align:center;padding:5px 8px 4px;border:1.5px solid #b9984d;border-radius:5px;margin-top:7px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}.barcode-area canvas{display:block;width:3.55in;height:auto;max-width:100%;max-height:.48in;image-rendering:pixelated}.barcode-area strong{display:block;font-family:Arial,Helvetica,sans-serif;font-size:9px;font-weight:800;letter-spacing:1px;margin-top:3px;color:#111}
 footer{text-align:center;font-weight:bold;font-size:9px;padding:5px;margin-top:4px}
 @media(max-width:480px){body{padding:8px}.label{transform-origin:top center;max-width:100%}}
 @page{size:4in 6in;margin:0}
@@ -55,7 +55,7 @@ footer{text-align:center;font-weight:bold;font-size:9px;padding:5px;margin-top:4
  if(!window.QRCode||!window.JsBarcode){status.textContent="QR/barcode library failed to load. Check internet and refresh.";return;}
  try{
   ids.forEach(id=>new QRCode(document.getElementById(id),{text:scanUrl.href,width:172,height:172,correctLevel:QRCode.CorrectLevel.M}));
-  barcodeIds.forEach((id,i)=>JsBarcode("#"+id,cartonCodes[i],{format:"CODE128",width:1.8,height:42,displayValue:false,margin:5,background:"#ffffff",lineColor:"#000000"}));
+  barcodeIds.forEach((id,i)=>JsBarcode("#"+id,cartonCodes[i],{format:"CODE128",width:2.2,height:62,displayValue:false,margin:12,background:"#ffffff",lineColor:"#000000"}));
   let tries=0;
   const check=()=>{
    if(ready()){
@@ -93,9 +93,10 @@ footer{text-align:center;font-weight:bold;font-size:9px;padding:5px;margin-top:4
     doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.text(["Product photos","Item codes - Quantities","Unit prices"],70,107,{align:"center"});
     const barcodeCanvas=document.getElementById("barcode"+i);
     if(!barcodeCanvas)throw new Error("Carton barcode is not ready for PDF.");
-    doc.setDrawColor(0);doc.setLineWidth(.5);doc.rect(7,132,87,15);
-    doc.addImage(barcodeCanvas.toDataURL("image/png"),"PNG",19,133,63,8);
-    doc.setFont("courier","bold");doc.setFontSize(6.5);doc.text(cartonCodes[i],50.5,145,{align:"center"});
+    doc.setDrawColor(185,152,77);doc.setLineWidth(.5);doc.roundedRect(7,132,87,16,1.5,1.5);
+    const barcodeWidth=83,barcodeHeight=barcodeCanvas.height/barcodeCanvas.width*barcodeWidth;
+    doc.addImage(barcodeCanvas.toDataURL("image/png"),"PNG",9.0,132.5,barcodeWidth,Math.min(11.5,barcodeHeight));
+    doc.setFont("helvetica","bold");doc.setFontSize(6.5);doc.text(cartonCodes[i],50.5,146.5,{align:"center"});
     doc.setFontSize(7);doc.text("SUPER OUD PERFUME - UAE",50.8,151,{align:"center"});
    }
    const safe=receipt.replace(/[^a-z0-9_-]/gi,"");
