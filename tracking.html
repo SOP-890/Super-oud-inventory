@@ -47,7 +47,7 @@
  <section id="cartonPanel" class="track-panel" hidden>
   <h2>CARTON DETAILS</h2><div id="cartonDetails"></div>
   <div class="track-grid" style="margin-top:15px">
-   <label>Update Status<select id="newStatus"><option value="PREPARING">PREPARING</option><option value="DISPATCHED">DISPATCHED</option><option value="IN_TRANSIT">IN TRANSIT</option><option value="RECEIVED">RECEIVED</option><option value="ISSUE">ISSUE / PROBLEM</option></select></label>
+   <label>Tracking Step<select id="newStatus"><option value="PREPARING">STEP 1 — ORDER READY / PACKED</option><option value="DISPATCHED">STEP 2 — PICKED UP</option><option value="IN_TRANSIT">STEP 3 — IN TRANSIT</option><option value="RECEIVED">STEP 4 — DELIVERED</option><option value="ISSUE">ISSUE / PROBLEM</option></select></label>
    <label>Note (Optional)<input id="statusNote" maxlength="250" placeholder="e.g. Received by branch manager"></label>
   </div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="saveStatus" class="track-btn" type="button">SAVE TRACKING UPDATE</button><button id="viewEvents" class="track-btn" type="button" style="background:#302b20;color:#f5edda">VIEW SCAN HISTORY</button></div>
@@ -55,7 +55,7 @@
  </section>
  <section class="track-panel">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2>ALL CARTONS</h2><p class="track-muted">Latest registered cartons and their current status.</p></div><button id="refreshList" class="track-btn" type="button">REFRESH</button></div>
-  <div class="track-form-row" style="margin:12px 0"><input id="listSearch" placeholder="Search receipt / carton / branch"><select id="statusFilter" style="max-width:190px"><option value="">ALL STATUS</option><option>PREPARING</option><option>DISPATCHED</option><option>IN_TRANSIT</option><option>RECEIVED</option><option>ISSUE</option></select></div>
+  <div class="track-form-row" style="margin:12px 0"><input id="listSearch" placeholder="Search receipt / carton / branch"><select id="statusFilter" style="max-width:190px"><option value="">ALL STATUS</option><option value="PREPARING">ORDER READY / PACKED</option><option value="DISPATCHED">PICKED UP</option><option value="IN_TRANSIT">IN TRANSIT</option><option value="RECEIVED">DELIVERED</option><option value="ISSUE">ISSUE / PROBLEM</option></select></div>
   <div id="cartonList" class="track-table-wrap"><p class="track-muted">Loading...</p></div>
  </section>
 </main>
@@ -63,6 +63,6 @@
 <script src="./supabase-config.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="./tracking.js?v=20261225-carton-tracking"></script>
+<script src="./tracking.js?v=20261226-four-step-delivery"></script>
 </body>
 </html>
