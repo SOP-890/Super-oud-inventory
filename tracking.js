@@ -3,7 +3,7 @@
  let db=null,current=null,scanner=null,cartons=[];
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const branchName=code=>({"0001":"Main Branch","0002":"Al-Shamkha Mall","0003":"Khalifa City","0004":"Deer Fields Mall","0005":"Qatar Branch","0006":"Villa Baniyas","0007":"Souk Baldiya","0008":"Al-Shamkha Big Branch","0009":"Store","0010":"Kuwait Branch","0011":"Expo","0012":"Online Warehouse"}[code]||code);
- const statusLabel=s=>s==="IN_TRANSIT"?"IN TRANSIT":s==="ISSUE"?"ISSUE / PROBLEM":s;
+ const statusLabel=s=>({"PREPARING":"ORDER READY / PACKED","DISPATCHED":"PICKED UP","IN_TRANSIT":"IN TRANSIT","RECEIVED":"DELIVERED","ISSUE":"ISSUE / PROBLEM"}[s]||s);
  async function checkAdmin(user){
   const {data,error}=await db.from("inventory_admins").select("user_id").eq("user_id",user.id);
   if(error)throw error;if(!data?.length)throw new Error("This account is not approved as an inventory admin.");
