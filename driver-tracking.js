@@ -11,7 +11,7 @@
  async function lookup(){
   const code=$("code").value.trim().toUpperCase(),pin=$("pin").value.trim();
   if(!code){$("scanMsg").textContent="Scan or enter a carton barcode first.";return;}
-  if(!/^\\d{4,8}$/.test(pin)){$("scanMsg").textContent="Enter the 4–8 digit Driver PIN, then press FIND CARTON."; $("pin").focus();return;}
+  if(!/^\d{4,8}$/.test(pin)){$("scanMsg").textContent="Enter the 4–8 digit Driver PIN, then press FIND CARTON."; $("pin").focus();return;}
   $("scanMsg").textContent="Verifying PIN and loading carton...";$("find").disabled=true;
   try{
    const {data,error}=await db.rpc("driver_get_inventory_carton",{p_carton_code:code,p_pin:pin});
@@ -49,7 +49,7 @@
    await scanner.start(cam.id,{fps:15,qrbox:(w,h)=>({width:Math.max(220,Math.min(460,Math.floor(w*.9))),height:Math.max(90,Math.min(180,Math.floor(w*.34)))}),aspectRatio:2.6,disableFlip:true},async decoded=>{
     $("code").value=String(decoded).trim().toUpperCase();await stopCamera();
     $("scanMsg").textContent="Barcode scanned: "+$("code").value+". Enter PIN and press FIND CARTON.";
-    if(/^\\d{4,8}$/.test($("pin").value.trim()))lookup();else $("pin").focus();
+    if(/^\d{4,8}$/.test($("pin").value.trim()))lookup();else $("pin").focus();
    },()=>{});
    $("camera").hidden=true;$("stop").hidden=false;$("scanMsg").textContent="Camera active. Hold the long Code 128 barcode inside the scan frame.";
   }catch(e){$("scanMsg").textContent="Camera could not start: "+(e.message||String(e))+". Allow camera permission or type the printed code manually.";}
