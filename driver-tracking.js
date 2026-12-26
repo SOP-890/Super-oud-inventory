@@ -1,5 +1,5 @@
 (()=>{
- const $=id=>document.getElementById(id);let db=null,scanner=null,current=null;
+ const $=id=>document.getElementById(id);let db=null,scanner=null,current=null,lookupBusy=false,lastLookupKey="";
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const branch=c=>({"0001":"Main Branch","0002":"Al-Shamkha Mall","0003":"Khalifa City","0004":"Deer Fields Mall","0005":"Qatar Branch","0006":"Villa Baniyas","0007":"Souk Baldiya","0008":"Al-Shamkha Big Branch","0009":"Store","0010":"Kuwait Branch","0011":"Expo","0012":"Online Warehouse"}[c]||c);
  const label=s=>({"PREPARING":"ORDER READY / PACKED","DISPATCHED":"PICKED UP","IN_TRANSIT":"IN TRANSIT","RECEIVED":"DELIVERED"}[s]||s);
@@ -10,7 +10,7 @@
  }
  async function lookup(){
   const code=$("code").value.trim().toUpperCase(),pin=$("pin").value.trim();
-  if(!code){$("scanMsg").textContent="Scan or enter a carton barcode first.";return;}
+  if(!code){$("scanMsg").textContent="Tap SCAN BARCODE and scan the carton label.";return;}
   if(!/^\d{4,8}$/.test(pin)){$("scanMsg").textContent="Enter the 4–8 digit Driver PIN, then press FIND CARTON."; $("pin").focus();return;}
   $("scanMsg").textContent="Verifying PIN and loading carton...";$("find").disabled=true;
   try{
@@ -18,7 +18,7 @@
    if(error)throw error;if(data?.error)throw new Error(data.error);
    current=data;render();$("scanMsg").textContent="Carton loaded. Select the next delivery step.";
   }catch(e){$("scanMsg").textContent=e.message||"Could not load carton.";current=null;$("cartonPanel").hidden=true;}
-  finally{$("find").disabled=false;}
+  finally{lookupBusy=false;}
  }
  function render(){
   const d=current;$("cartonPanel").hidden=false;
@@ -55,7 +55,7 @@
   }catch(e){$("scanMsg").textContent="Camera could not start: "+(e.message||String(e))+". Allow camera permission or type the printed code manually.";}
  }
  async function stopCamera(){if(scanner){try{if(scanner.isScanning)await scanner.stop();}catch(_){}try{await scanner.clear();}catch(_){}scanner=null;}$("camera").hidden=false;$("stop").hidden=true;}
- $("find").addEventListener("click",lookup);$("code").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();lookup();}});
+ $("pin").addEventListener("input",()=>{if($("code").value.trim()&&/^\\d{4,8}$/.test($("pin").value.trim())){const key=$("code").value.trim().toUpperCase()+"|"+$("pin").value.trim();if(key!==lastLookupKey)lookup();}});
  $("save").addEventListener("click",save);$("camera").addEventListener("click",startCamera);$("stop").addEventListener("click",stopCamera);
  init();
 })();
