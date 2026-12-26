@@ -46,7 +46,7 @@
    scanner=new Html5Qrcode("reader",{formatsToSupport:[Html5QrcodeSupportedFormats.CODE_128],verbose:false});
    const cams=await Html5Qrcode.getCameras();if(!cams.length)throw Error("No camera found");
    const cam=cams.find(x=>/back|rear|environment/i.test(x.label))||cams[0];
-   await scanner.start(cam.id,{fps:15,qrbox:(w,h)=>({width:Math.max(220,Math.min(460,Math.floor(w*.9))),height:Math.max(90,Math.min(180,Math.floor(w*.34)))}),aspectRatio:2.6,disableFlip:true},async decoded=>{
+   await scanner.start(cam.id,{fps:12,qrbox:(w,h)=>({width:Math.max(220,Math.min(w-16,Math.floor(w*.96))),height:Math.max(110,Math.min(h-16,Math.floor(w*.30)))}),aspectRatio:1.777,disableFlip:true},async decoded=>{
     $("code").value=String(decoded).trim().toUpperCase();await stopCamera();
     $("scanMsg").textContent="Barcode scanned: "+$("code").value+". Enter PIN and press FIND CARTON.";
     if(/^\d{4,8}$/.test($("pin").value.trim()))lookup();else $("pin").focus();
