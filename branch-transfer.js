@@ -65,7 +65,7 @@ function groupTransfers(rows){
 function renderHistory(){
  const holder=$('transferHistory'),term=($('transferSearch').value||'').trim().toLowerCase(),mode=$('transferSearchMode').value;
  const groups=transferHistoryGroups.filter(g=>{const d=new Date(g.created_at),date=d.toLocaleDateString('en-GB'),iso=d.toISOString().slice(0,10),no=(g.receipt_no||'').toLowerCase();if(!term)return true;if(mode==='date')return date.includes(term)||iso.includes(term);if(mode==='receipt')return no.includes(term);return no.includes(term)||date.includes(term)||iso.includes(term);});
- holder.innerHTML=groups.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;color:inherit"><thead><tr><th>Receipt No.</th><th>Route</th><th>Items / Qty</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+groups.map((g,index)=>'<tr style="border-top:1px solid #51452a"><td>'+esc(g.receipt_no)+'</td><td>'+esc(branchName(g.from_branch))+' to '+esc(branchName(g.to_branch))+'</td><td>'+g.items.length+' / '+g.items.reduce((sum,x)=>sum+Number(x.quantity),0)+' PCS</td><td>'+new Date(g.created_at).toLocaleString()+'</td><td>'+esc(g.status||'COMPLETED')+'</td><td><button class="history-view" data-receipt-no="'+esc(g.receipt_no)+'" data-view-index="'+index+'">👁 VIEW</button> <button class="history-view" data-receipt-no="'+esc(g.receipt_no)+'" data-print-index="'+index+'">PRINT / PDF</button> <button class="history-view" data-receipt-no="'+esc(g.receipt_no)+'" data-label-index="'+index+'">AIR WAYBILL</button> <button class="history-view" data-receipt-no="'+esc(g.receipt_no)+'" data-edit-index="'+index+'" '+(g.status==='CANCELLED'?'disabled':'')+'>EDIT</button> <button class="history-view" data-receipt-no="'+esc(g.receipt_no)+'" data-cancel-index="'+index+'" '+(g.status==='CANCELLED'?'disabled':'')+'>CANCEL</button> <button class="history-view" data-receipt-no="'+esc(g.receipt_no)+'" data-delete-index="'+index+'" '+(g.status!=='CANCELLED'?'disabled':'')+'>DELETE</button></td></tr>').join('')+'</tbody></table></div>':'<p>No matching transfer receipts found.</p>';
+ holder.innerHTML=groups.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;color:inherit"><thead><tr><th>Receipt No.</th><th>Route</th><th>Items / Qty</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+groups.map((g,index)=>'<tr style="border-top:1px solid #51452a"><td>'+esc(g.receipt_no)+'</td><td>'+esc(branchName(g.from_branch))+' to '+esc(branchName(g.to_branch))+'</td><td>'+g.items.length+' / '+g.items.reduce((sum,x)=>sum+Number(x.quantity),0)+' PCS</td><td>'+new Date(g.created_at).toLocaleString()+'</td><td>'+esc(g.status||'COMPLETED')+'</td><td><button class="history-view" data-receipt-no="'+esc(g.receipt_no)+'" data-view-index="'+index+'">👁 VIEW</button> <button class="history-view" data-receipt-no="'+esc(g.receipt_no)+'" data-print-index="'+index+'">PRINT / PDF</button> <button class="history-view" data-receipt-no="'+esc(g.receipt_no)+'" data-label-index="'+index+'">AIR WAYBILL</button> <button class="history-view" data-receipt-no="'+esc(g.receipt_no)+'" data-edit-index="'+index+'" '+(g.status==='CANCELLED'?'disabled':'')+'>EDIT</button> <button class="history-view" data-receipt-no="'+esc(g.receipt_no)+'" data-track-index="'+index+'">TRACK</button> <button class="history-view" data-receipt-no="'+esc(g.receipt_no)+'" data-cancel-index="'+index+'" '+(g.status==='CANCELLED'?'disabled':'')+'>CANCEL</button> <button class="history-view" data-receipt-no="'+esc(g.receipt_no)+'" data-delete-index="'+index+'" '+(g.status!=='CANCELLED'?'disabled':'')+'>DELETE</button></td></tr>').join('')+'</tbody></table></div>':'<p>No matching transfer receipts found.</p>';
 }
 async function loadHistory(){
  const holder=$('transferHistory');
@@ -122,6 +122,24 @@ function openAirwaybillDialog(receipt){
    button.disabled=false;button.textContent='OPEN LABEL PREVIEW';
   }
  };
+}
+async function openTransferTracking(receipt){
+ const old=$('transferTrackDialog');if(old)old.remove();
+ const modal=document.createElement('div');modal.id='transferTrackDialog';
+ modal.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+ modal.innerHTML='<section style="background:#171717;color:#f7f2e6;border:1px solid #b9984d;border-radius:12px;padding:22px;width:min(720px,100%);max-height:90vh;overflow:auto"><h2 style="color:#d8b65d;margin:0 0 8px">TRANSFER TRACKING</h2><p style="margin:0 0 14px">Receipt: <b>'+esc(receipt.receipt_no)+'</b><br>'+esc(branchName(receipt.from_branch))+' → '+esc(branchName(receipt.to_branch))+'</p><div id="transferTrackContent">Loading current location...</div><div style="display:flex;justify-content:flex-end;margin-top:16px"><button type="button" id="transferTrackClose" style="padding:10px 18px">CLOSE</button></div></section>';
+ document.body.appendChild(modal);
+ modal.querySelector('#transferTrackClose').onclick=()=>modal.remove();
+ modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
+ const holder=modal.querySelector('#transferTrackContent');
+ try{
+  const {data,error}=await db.from('inventory_transfer_cartons').select('carton_code,carton_number,total_cartons,status,note,updated_at').eq('receipt_no',receipt.receipt_no).order('carton_number',{ascending:true});
+  if(error)throw error;
+  if(!data?.length){holder.innerHTML='<p style="color:#f0c46b">এই Transfer-এর tracking এখনো তৈরি হয়নি। নতুন Air Waybill label generate করলে carton tracking তৈরি হবে।</p>';return;}
+  const labels={PREPARING:'PREPARING · প্রস্তুত হচ্ছে',DISPATCHED:'DISPATCHED · পাঠানো হয়েছে',IN_TRANSIT:'IN TRANSIT · পথে আছে',RECEIVED:'RECEIVED · গন্তব্যে পৌঁছেছে',ISSUE:'ISSUE · সমস্যা হয়েছে'};
+  const counts=data.reduce((a,x)=>(a[x.status]=(a[x.status]||0)+1,a),{});
+  holder.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">'+Object.entries(counts).map(([k,v])=>'<span style="padding:7px 10px;border:1px solid #66552c;border-radius:7px">'+esc(labels[k]||k)+': <b>'+v+'</b></span>').join('')+'</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:8px">CARTON</th><th style="text-align:left;padding:8px">CURRENT LOCATION / STATUS</th><th style="text-align:left;padding:8px">LAST UPDATE</th></tr></thead><tbody>'+data.map(x=>'<tr style="border-top:1px solid #51452a"><td style="padding:9px">'+x.carton_number+' / '+x.total_cartons+'<br><small>'+esc(x.carton_code)+'</small></td><td style="padding:9px"><b>'+esc(labels[x.status]||x.status)+'</b>'+(x.note?'<br><span style="color:#c3b99f">'+esc(x.note)+'</span>':'')+'</td><td style="padding:9px">'+new Date(x.updated_at).toLocaleString()+'</td></tr>').join('')+'</tbody></table></div><p style="color:#c3b99f;font-size:12px;margin-top:12px">সঠিক physical location জানতে status update-এর Note-এ location লিখতে হবে।</p>';
+ }catch(error){holder.innerHTML='<p style="color:#ff9999">Tracking load failed: '+esc(error.message||String(error))+'</p>';}
 }
 function showReceipt(receipt){
  currentReceiptForLabel=receipt;
@@ -245,13 +263,14 @@ $("transferSearchMode").addEventListener("change",()=>{
 });
 $("clearTransferSearch").addEventListener("click",()=>{$("transferSearch").value="";renderHistory();});
 $("transferHistory").addEventListener("click",async event=>{
- const view=event.target.closest("[data-view-index]"),print=event.target.closest("[data-print-index]"),label=event.target.closest("[data-label-index]"),edit=event.target.closest("[data-edit-index]"),cancel=event.target.closest("[data-cancel-index]"),del=event.target.closest("[data-delete-index]");
- if(!view&&!print&&!label&&!edit&&!cancel&&!del)return;
- const button=view||print||label||edit||cancel||del;
+ const view=event.target.closest("[data-view-index]"),print=event.target.closest("[data-print-index]"),label=event.target.closest("[data-label-index]"),edit=event.target.closest("[data-edit-index]"),track=event.target.closest("[data-track-index]"),cancel=event.target.closest("[data-cancel-index]"),del=event.target.closest("[data-delete-index]");
+ if(!view&&!print&&!label&&!edit&&!track&&!cancel&&!del)return;
+ const button=view||print||label||edit||track||cancel||del;
  const receipt=transferHistoryGroups.find(g=>g.receipt_no===button.dataset.receiptNo);
  if(!receipt)return;
  if(cancel){await cancelReceipt(receipt);return;}
  if(edit){await editReceipt(receipt);return;}
+ if(track){await openTransferTracking(receipt);return;}
  if(del){await deleteReceipt(receipt);return;}
  if(label){openAirwaybillDialog(receipt);return;}
  showReceipt(receipt);if(print)window.setTimeout(()=>window.print(),250);
