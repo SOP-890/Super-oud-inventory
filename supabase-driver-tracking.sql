@@ -62,10 +62,10 @@ begin
   v_key := public.inventory_driver_client_key();
   select * into v_attempt from public.inventory_driver_attempts where client_key=v_key;
   if found and v_attempt.blocked_until is not null and v_attempt.blocked_until>now() then
-    raise exception 'Too many incorrect PIN attempts. Try again later.';
+    return jsonb_build_object('error','Too many incorrect PIN attempts. Try again later.');
   end if;
   select pin_hash into v_hash from public.inventory_driver_settings where setting_key='driver_pin';
-  if v_hash is null then raise exception 'Driver access is not configured. Contact the warehouse admin.'; end if;
+  if v_hash is null then return jsonb_build_object('error','Driver access is not configured. Contact the warehouse admin.'); end if;
   if p_pin is null or crypt(p_pin,v_hash)<>v_hash then
     insert into public.inventory_driver_attempts(client_key,failed_count,blocked_until,updated_at)
     values(v_key,1,null,now())
@@ -73,7 +73,7 @@ begin
       failed_count=case when public.inventory_driver_attempts.updated_at < now()-interval '15 minutes' then 1 else public.inventory_driver_attempts.failed_count+1 end,
       blocked_until=case when (case when public.inventory_driver_attempts.updated_at < now()-interval '15 minutes' then 1 else public.inventory_driver_attempts.failed_count+1 end)>=5 then now()+interval '15 minutes' else null end,
       updated_at=now();
-    raise exception 'Incorrect Driver PIN.';
+    return jsonb_build_object('error','Incorrect Driver PIN.');
   end if;
   delete from public.inventory_driver_attempts where client_key=v_key;
   select * into v_carton from public.inventory_transfer_cartons where carton_code=upper(trim(p_carton_code));
