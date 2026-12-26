@@ -93,7 +93,8 @@ footer{text-align:center;font-weight:bold;font-size:9px;padding:5px;margin-top:4
     doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.text(["Product photos","Item codes - Quantities","Unit prices"],70,107,{align:"center"});
     const barcodeCanvas=document.getElementById("barcode"+i);
     if(!barcodeCanvas)throw new Error("Carton barcode is not ready for PDF.");
-    doc.setDrawColor(0);doc.setLineWidth(.5);doc.rect(7,132,87,15);\n    doc.addImage(barcodeCanvas.toDataURL("image/png"),"PNG",19,133,63,8);
+    doc.setDrawColor(0);doc.setLineWidth(.5);doc.rect(7,132,87,15);
+    doc.addImage(barcodeCanvas.toDataURL("image/png"),"PNG",19,133,63,8);
     doc.setFont("courier","bold");doc.setFontSize(6.5);doc.text(cartonCodes[i],50.5,145,{align:"center"});
     doc.setFontSize(7);doc.text("SUPER OUD PERFUME - UAE",50.8,151,{align:"center"});
    }
