@@ -54,6 +54,39 @@ begin
 end;
 $$;
 
+
+-- Verify the Driver PIN before opening the scanner. This uses the same
+-- rate-limit table as carton lookup and clears failed attempts on success.
+create or replace function public.driver_verify_inventory_pin(p_pin text)
+returns jsonb language plpgsql security definer set search_path=public
+as $$
+declare v_key text; v_attempt public.inventory_driver_attempts%rowtype; v_hash text; v_next integer;
+begin
+  v_key := public.inventory_driver_client_key();
+  select * into v_attempt from public.inventory_driver_attempts where client_key=v_key;
+  if found and v_attempt.blocked_until is not null and v_attempt.blocked_until>now() then
+    return jsonb_build_object('error','Too many incorrect PIN attempts. Try again later.');
+  end if;
+  select pin_hash into v_hash from public.inventory_driver_settings where setting_key='driver_pin';
+  if v_hash is null then return jsonb_build_object('error','Driver access is not configured. Contact the warehouse admin.'); end if;
+  if p_pin is null or p_pin !~ '^[0-9]{4,8}$' or crypt(p_pin,v_hash)<>v_hash then
+    v_next := case when found and v_attempt.updated_at >= now()-interval '15 minutes' then v_attempt.failed_count+1 else 1 end;
+    insert into public.inventory_driver_attempts(client_key,failed_count,blocked_until,updated_at)
+    values(v_key,1,null,now())
+    on conflict(client_key) do update set
+      failed_count=v_next,
+      blocked_until=case when v_next>=5 then now()+interval '15 minutes' else null end,
+      updated_at=now();
+    return jsonb_build_object('error',case when v_next>=5 then 'Too many incorrect PIN attempts. Try again in 15 minutes.' else 'Incorrect Driver PIN.' end);
+  end if;
+  delete from public.inventory_driver_attempts where client_key=v_key;
+  return jsonb_build_object('success',true);
+end;
+$$;
+
+revoke all on function public.driver_verify_inventory_pin(text) from public;
+grant execute on function public.driver_verify_inventory_pin(text) to anon,authenticated;
+
 create or replace function public.driver_get_inventory_carton(p_carton_code text,p_pin text)
 returns jsonb language plpgsql security definer set search_path=public
 as $$
