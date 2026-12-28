@@ -67,36 +67,44 @@
  }
  async function startCamera(){
   if(!loggedIn){$("scanMsg").textContent="Please LOGIN first.";return;}
-  if(!window.Html5Qrcode||!window.Html5QrcodeSupportedFormats){$("scanMsg").textContent="Scanner library did not load. Check internet, then refresh.";return;}
-  $("camera").disabled=true;$("scanMsg").textContent="Opening rear camera...";
+  if(!window.isSecureContext){$("scanMsg").textContent="Camera needs HTTPS. Open the GitHub Pages https:// link.";return;}
+  if(!window.Html5Qrcode||!window.Html5QrcodeSupportedFormats){$("scanMsg").textContent="Barcode scanner library did not load. Check internet and refresh.";return;}
+  $("camera").disabled=true;$("scanMsg").textContent="Starting camera...";
+  let lastError=null,scanHandled=false;
+  const onScan=async decoded=>{
+   if(scanHandled)return;
+   const value=String(decoded||"").replace(/\s+/g,"").trim().toUpperCase();
+   if(!value)return;
+   scanHandled=true;$("code").value=value;
+   $("scanMsg").textContent="Barcode detected: "+value+". Loading carton...";
+   await stopCamera();await lookup();
+  };
+  const config={fps:20,qrbox:(w,h)=>({width:Math.max(180,Math.min(w-16,Math.floor(w*.94))),height:Math.max(70,Math.min(h-16,Math.floor(w*.28)))}),aspectRatio:1.777,disableFlip:true};
   try{
-   scanner=new Html5Qrcode("reader",{formatsToSupport:[Html5QrcodeSupportedFormats.CODE_128],verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
-   const config={fps:25,qrbox:(w,h)=>({width:Math.max(260,Math.min(w-12,Math.floor(w*.98))),height:Math.max(90,Math.min(h-12,Math.floor(w*.30)))}),aspectRatio:1.777,disableFlip:true};
+   scanner=new Html5Qrcode("reader",{formatsToSupport:[Html5QrcodeSupportedFormats.CODE_128],verbose:false});
+   let started=false;
    try{
-    await scanner.start({facingMode:"environment"},config,async decoded=>{
-     const value=String(decoded||"").replace(/\s+/g,"").trim().toUpperCase();
-     if(!value)return;
-     $("code").value=value;
-     $("scanMsg").textContent="Barcode detected: "+value+". Loading carton...";
-     await stopCamera();lookup();
-    },()=>{});
-   }catch(rearError){
-    const cams=await Html5Qrcode.getCameras();
-    if(!cams.length)throw rearError;
-    const cam=cams.find(x=>/back|rear|environment|world/i.test(x.label))||cams[cams.length-1];
-    await scanner.start(cam.id,config,async decoded=>{
-     const value=String(decoded||"").replace(/\s+/g,"").trim().toUpperCase();
-     if(!value)return;
-     $("code").value=value;
-     $("scanMsg").textContent="Barcode detected: "+value+". Loading carton...";
-     await stopCamera();lookup();
-    },()=>{});
+    const cameras=await Html5Qrcode.getCameras();
+    if(cameras&&cameras.length){
+     const cam=cameras.find(x=>/back|rear|environment|world/i.test(x.label))||cameras[cameras.length-1];
+     await scanner.start(cam.id,config,onScan,()=>{});started=true;
+    }
+   }catch(e){lastError=e;}
+   if(!started){
+    try{await scanner.start({facingMode:"environment"},config,onScan,()=>{});started=true;}
+    catch(e){lastError=e;}
    }
+   if(!started)throw lastError||new Error("No camera could be started.");
    $("camera").hidden=true;$("stop").hidden=false;
-   $("scanMsg").textContent="Camera is ON. Hold the phone 15–25 cm from the label. Keep the full horizontal barcode inside the wide scan frame, focus, and avoid glare.";
+   $("scanMsg").textContent="Camera is ON — point the full barcode at the scan frame. It will scan automatically.";
   }catch(e){
-   if(scanner){try{await scanner.clear();}catch(_){}scanner=null;}
-   $("scanMsg").textContent="Camera error: "+(e.message||String(e))+". Allow camera permission and open this page using HTTPS.";
+   if(scanner){try{if(scanner.isScanning)await scanner.stop();}catch(_){}try{await scanner.clear();}catch(_){}scanner=null;}
+   const name=e&&e.name?e.name:"";let reason=e&&e.message?e.message:String(e);
+   if(name==="NotAllowedError"||/permission|denied/i.test(reason))reason="Camera permission blocked. Allow Camera for this site in browser settings.";
+   else if(name==="NotFoundError"||/no camera/i.test(reason))reason="No camera was found on this device.";
+   else if(name==="NotReadableError"||/could not start video source/i.test(reason))reason="Camera is busy in another app. Close other camera apps/tabs and try again.";
+   else if(name==="OverconstrainedError")reason="This camera does not support the requested setting. Try the other camera.";
+   $("scanMsg").textContent="Camera could not start: "+reason;
   }finally{$("camera").disabled=false;}
  }
  async function stopCamera(){
@@ -104,7 +112,6 @@
   $("camera").hidden=false;$("stop").hidden=true;
  }
  $("login").addEventListener("click",login);
- $("camera").addEventListener("click",()=>{$("scanMsg").textContent="SCAN BUTTON CLICKED. Checking camera access...";});
  $("pin").addEventListener("keydown",e=>{if(e.key==="Enter")login();});
  $("find").addEventListener("click",lookup);
  $("code").addEventListener("keydown",e=>{if(e.key==="Enter")lookup();});
