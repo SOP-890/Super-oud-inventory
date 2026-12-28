@@ -66,18 +66,37 @@
  }
  async function startCamera(){
   if(!loggedIn){$("scanMsg").textContent="Please LOGIN first.";return;}
-  if(!window.Html5Qrcode||!window.Html5QrcodeSupportedFormats){$("scanMsg").textContent="Camera scanner did not load. Check internet and refresh.";return;}
+  if(!window.Html5Qrcode||!window.Html5QrcodeSupportedFormats){$("scanMsg").textContent="Scanner library did not load. Check internet, then refresh.";return;}
+  $("camera").disabled=true;$("scanMsg").textContent="Opening rear camera...";
   try{
-   scanner=new Html5Qrcode("reader",{formatsToSupport:[Html5QrcodeSupportedFormats.CODE_128],verbose:false});
-   const cams=await Html5Qrcode.getCameras();if(!cams.length)throw Error("No camera found");
-   const cam=cams.find(x=>/back|rear|environment/i.test(x.label))||cams[0];
-   await scanner.start(cam.id,{fps:20,qrbox:(w,h)=>({width:Math.max(220,Math.min(w-20,Math.floor(w*.92))),height:Math.max(70,Math.min(h-20,Math.floor(w*.20)))}),aspectRatio:1.777,disableFlip:true},async decoded=>{
-    $("code").value=String(decoded).trim().toUpperCase();
-    $("scanMsg").textContent="Barcode detected: "+$("code").value;
-    await stopCamera();lookup();
-   },()=>{});
-   $("camera").hidden=true;$("stop").hidden=false;$("scanMsg").textContent="Camera is ON. Keep the full long Code 128 bars inside the frame.";
-  }catch(e){$("scanMsg").textContent="Camera error: "+(e.message||String(e))+". Allow camera permission and use HTTPS.";}
+   scanner=new Html5Qrcode("reader",{formatsToSupport:[Html5QrcodeSupportedFormats.CODE_128],verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+   const config={fps:25,qrbox:(w,h)=>({width:Math.max(260,Math.min(w-12,Math.floor(w*.98))),height:Math.max(90,Math.min(h-12,Math.floor(w*.30)))}),aspectRatio:1.777,disableFlip:true};
+   try{
+    await scanner.start({facingMode:"environment"},config,async decoded=>{
+     const value=String(decoded||"").replace(/\s+/g,"").trim().toUpperCase();
+     if(!value)return;
+     $("code").value=value;
+     $("scanMsg").textContent="Barcode detected: "+value+". Loading carton...";
+     await stopCamera();lookup();
+    },()=>{});
+   }catch(rearError){
+    const cams=await Html5Qrcode.getCameras();
+    if(!cams.length)throw rearError;
+    const cam=cams.find(x=>/back|rear|environment|world/i.test(x.label))||cams[cams.length-1];
+    await scanner.start(cam.id,config,async decoded=>{
+     const value=String(decoded||"").replace(/\s+/g,"").trim().toUpperCase();
+     if(!value)return;
+     $("code").value=value;
+     $("scanMsg").textContent="Barcode detected: "+value+". Loading carton...";
+     await stopCamera();lookup();
+    },()=>{});
+   }
+   $("camera").hidden=true;$("stop").hidden=false;
+   $("scanMsg").textContent="Camera is ON. Hold the phone 15–25 cm from the label. Keep the full horizontal barcode inside the wide scan frame, focus, and avoid glare.";
+  }catch(e){
+   if(scanner){try{await scanner.clear();}catch(_){}scanner=null;}
+   $("scanMsg").textContent="Camera error: "+(e.message||String(e))+". Allow camera permission and open this page using HTTPS.";
+  }finally{$("camera").disabled=false;}
  }
  async function stopCamera(){
   if(scanner){try{if(scanner.isScanning)await scanner.stop();}catch(_){}try{await scanner.clear();}catch(_){}scanner=null;}
