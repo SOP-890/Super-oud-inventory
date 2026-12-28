@@ -4,6 +4,7 @@
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const branch=c=>({"0001":"Main Branch","0002":"Al-Shamkha Mall","0003":"Khalifa City","0004":"Deer Fields Mall","0005":"Qatar Branch","0006":"Villa Baniyas","0007":"Souk Baldiya","0008":"Al-Shamkha Big Branch","0009":"Store","0010":"Kuwait Branch","0011":"Expo","0012":"Online Warehouse"}[c]||c);
  const label=s=>({"PREPARING":"ORDER READY / PACKED","DISPATCHED":"PICKED UP","IN_TRANSIT":"IN TRANSIT","RECEIVED":"DELIVERED"}[s]||s);
+ window.addEventListener("error",e=>{const m=$("scanMsg");if(m)m.textContent="Page script error: "+(e.message||"Unknown JavaScript error");});
  function init(){
   if(!window.supabase||!window.SUPER_OUD_SUPABASE_URL||!window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY){$("loginMsg").textContent="Supabase configuration is missing.";return;}
   db=window.supabase.createClient(window.SUPER_OUD_SUPABASE_URL,window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY);
@@ -103,6 +104,7 @@
   $("camera").hidden=false;$("stop").hidden=true;
  }
  $("login").addEventListener("click",login);
+ $("camera").addEventListener("click",()=>{$("scanMsg").textContent="SCAN BUTTON CLICKED. Checking camera access...";});
  $("pin").addEventListener("keydown",e=>{if(e.key==="Enter")login();});
  $("find").addEventListener("click",lookup);
  $("code").addEventListener("keydown",e=>{if(e.key==="Enter")lookup();});
