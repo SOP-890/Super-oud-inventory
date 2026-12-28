@@ -1,24 +1,47 @@
 (()=>{
- const $=id=>document.getElementById(id);let db=null,scanner=null,current=null,lookupBusy=false,lastLookupKey="";
+ const $=id=>document.getElementById(id);
+ let db=null,scanner=null,current=null,lookupBusy=false,loggedIn=false;
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const branch=c=>({"0001":"Main Branch","0002":"Al-Shamkha Mall","0003":"Khalifa City","0004":"Deer Fields Mall","0005":"Qatar Branch","0006":"Villa Baniyas","0007":"Souk Baldiya","0008":"Al-Shamkha Big Branch","0009":"Store","0010":"Kuwait Branch","0011":"Expo","0012":"Online Warehouse"}[c]||c);
  const label=s=>({"PREPARING":"ORDER READY / PACKED","DISPATCHED":"PICKED UP","IN_TRANSIT":"IN TRANSIT","RECEIVED":"DELIVERED"}[s]||s);
  function init(){
-  if(!window.supabase||!window.SUPER_OUD_SUPABASE_URL||!window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY){$("scanMsg").textContent="Supabase configuration is missing.";return;}
+  if(!window.supabase||!window.SUPER_OUD_SUPABASE_URL||!window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY){$("loginMsg").textContent="Supabase configuration is missing.";return;}
   db=window.supabase.createClient(window.SUPER_OUD_SUPABASE_URL,window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY);
+ }
+ function setAccess(on){
+  loggedIn=on;
+  $("camera").disabled=!on;$("code").disabled=!on;$("find").disabled=!on;
+  $("login").textContent=on?"LOGGED IN ✓":"LOGIN";
+  $("login").disabled=on;
+  $("accessState").textContent=on?"PIN verified. You can scan a carton now.":"Login required before scanning.";
+  $("scanMsg").textContent=on?"Ready. Tap SCAN BARCODE or enter the barcode below.":"";
+ }
+ async function login(){
+  const pin=$("pin").value.trim();
+  if(!/^\d{4,8}$/.test(pin)){$("loginMsg").textContent="Enter a 4–8 digit PIN.";return;}
+  if(!db){$("loginMsg").textContent="Supabase is not connected. Refresh the page.";return;}
+  $("login").disabled=true;$("login").textContent="CHECKING...";
+  try{
+   const {data,error}=await db.rpc("driver_verify_inventory_pin",{p_pin:pin});
+   if(error)throw error;
+   if(data?.error)throw new Error(data.error);
+   if(data?.success!==true)throw new Error("PIN verification failed. Please try again.");
+   setAccess(true);$("loginMsg").textContent="Login successful.";
+  }catch(e){$("loginMsg").textContent=e.message||"Login failed. Check PIN and try again.";setAccess(false);}
+  finally{$("login").disabled=loggedIn;}
  }
  async function lookup(){
   const code=$("code").value.trim().toUpperCase(),pin=$("pin").value.trim();
-  if(!code){$("scanMsg").textContent="Tap SCAN BARCODE and scan the carton label.";return;}
-  if(!/^\d{4,8}$/.test(pin)){$("scanMsg").textContent="Barcode scanned. Enter the 4–8 digit Driver PIN to load the carton."; $("pin").focus();return;}
-  if(lookupBusy)return;
-  lookupBusy=true;lastLookupKey=code+"|"+pin;
-  $("scanMsg").textContent="Checking barcode and loading carton...";
+  if(!loggedIn){$("scanMsg").textContent="Please LOGIN with Driver PIN first.";return;}
+  if(!code){$("scanMsg").textContent="Barcode not detected. Scan again or type the barcode code.";return;}
+  $("code").value=code;
+  if(lookupBusy)return;lookupBusy=true;
+  $("scanMsg").textContent="Barcode read: "+code+". Loading carton...";
   try{
    const {data,error}=await db.rpc("driver_get_inventory_carton",{p_carton_code:code,p_pin:pin});
    if(error)throw error;if(data?.error)throw new Error(data.error);
-   current=data;render();$("scanMsg").textContent="Carton loaded. Choose the next status and save.";
-  }catch(e){$("scanMsg").textContent=e.message||"Could not load carton.";current=null;$("cartonPanel").hidden=true;}
+   current=data;render();$("scanMsg").textContent="Carton loaded successfully. Choose the next status and save.";
+  }catch(e){$("scanMsg").textContent=e.message||"Could not load carton. Check the barcode and try again.";current=null;$("cartonPanel").hidden=true;}
   finally{lookupBusy=false;}
  }
  function render(){
@@ -31,7 +54,7 @@
   $("save").textContent=next?"SAVE STATUS UPDATE":"DELIVERED — NO FURTHER UPDATE";$("note").value=d.note||"";
  }
  async function save(){
-  if(!current)return;
+  if(!current||!loggedIn)return;
   const pin=$("pin").value.trim(),status=$("nextStatus").value;
   $("save").disabled=true;$("save").textContent="SAVING...";
   try{
@@ -42,27 +65,28 @@
   finally{$("save").disabled=false;if(current)render();}
  }
  async function startCamera(){
-  if(!window.Html5Qrcode||!window.Html5QrcodeSupportedFormats){$("scanMsg").textContent="Camera scanner did not load. Refresh and try again.";return;}
+  if(!loggedIn){$("scanMsg").textContent="Please LOGIN first.";return;}
+  if(!window.Html5Qrcode||!window.Html5QrcodeSupportedFormats){$("scanMsg").textContent="Camera scanner did not load. Check internet and refresh.";return;}
   try{
    scanner=new Html5Qrcode("reader",{formatsToSupport:[Html5QrcodeSupportedFormats.CODE_128],verbose:false});
    const cams=await Html5Qrcode.getCameras();if(!cams.length)throw Error("No camera found");
    const cam=cams.find(x=>/back|rear|environment/i.test(x.label))||cams[0];
-   await scanner.start(cam.id,{fps:15,qrbox:(w,h)=>({width:Math.max(240,Math.min(w-24,Math.floor(w*.94))),height:Math.max(90,Math.min(h-24,Math.floor(w*.22)))}),aspectRatio:1.777,disableFlip:true},async decoded=>{
-    $("code").value=String(decoded).trim().toUpperCase();await stopCamera();lastLookupKey="";
-    $("scanMsg").textContent="Barcode scanned: "+$("code").value;
-    if(/^\d{4,8}$/.test($("pin").value.trim()))lookup();else{$("scanMsg").textContent+=". Enter Driver PIN to load carton."; $("pin").focus();}
+   await scanner.start(cam.id,{fps:20,qrbox:(w,h)=>({width:Math.max(220,Math.min(w-20,Math.floor(w*.92))),height:Math.max(70,Math.min(h-20,Math.floor(w*.20)))}),aspectRatio:1.777,disableFlip:true},async decoded=>{
+    $("code").value=String(decoded).trim().toUpperCase();
+    $("scanMsg").textContent="Barcode detected: "+$("code").value;
+    await stopCamera();lookup();
    },()=>{});
-   $("camera").hidden=true;$("stop").hidden=false;$("scanMsg").textContent="Camera active. Hold the long Code 128 barcode inside the scan frame.";
-  }catch(e){$("scanMsg").textContent="Camera could not start: "+(e.message||String(e))+". Allow camera permission and try again.";}
+   $("camera").hidden=true;$("stop").hidden=false;$("scanMsg").textContent="Camera is ON. Keep the full long Code 128 bars inside the frame.";
+  }catch(e){$("scanMsg").textContent="Camera error: "+(e.message||String(e))+". Allow camera permission and use HTTPS.";}
  }
  async function stopCamera(){
   if(scanner){try{if(scanner.isScanning)await scanner.stop();}catch(_){}try{await scanner.clear();}catch(_){}scanner=null;}
   $("camera").hidden=false;$("stop").hidden=true;
  }
- $("pin").addEventListener("input",()=>{
-  const code=$("code").value.trim().toUpperCase(),pin=$("pin").value.trim(),key=code+"|"+pin;
-  if(code&&/^\d{4,8}$/.test(pin)&&key!==lastLookupKey&&!lookupBusy)lookup();
- });
+ $("login").addEventListener("click",login);
+ $("pin").addEventListener("keydown",e=>{if(e.key==="Enter")login();});
+ $("find").addEventListener("click",lookup);
+ $("code").addEventListener("keydown",e=>{if(e.key==="Enter")lookup();});
  $("save").addEventListener("click",save);$("camera").addEventListener("click",startCamera);$("stop").addEventListener("click",stopCamera);
- init();
+ setAccess(false);init();
 })();
