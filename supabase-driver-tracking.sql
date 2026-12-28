@@ -70,7 +70,7 @@ begin
   select pin_hash into v_hash from public.inventory_driver_settings where setting_key='driver_pin';
   if v_hash is null then return jsonb_build_object('error','Driver access is not configured. Contact the warehouse admin.'); end if;
   if p_pin is null or p_pin !~ '^[0-9]{4,8}$' or crypt(p_pin,v_hash)<>v_hash then
-    v_next := case when found and v_attempt.updated_at >= now()-interval '15 minutes' then v_attempt.failed_count+1 else 1 end;
+    v_next := case when v_attempt.client_key is not null and v_attempt.updated_at >= now()-interval '15 minutes' then v_attempt.failed_count+1 else 1 end;
     insert into public.inventory_driver_attempts(client_key,failed_count,blocked_until,updated_at)
     values(v_key,1,null,now())
     on conflict(client_key) do update set
