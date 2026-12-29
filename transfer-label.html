@@ -17,6 +17,7 @@ body{margin:0;padding:16px;background:#f4f1e9;color:#171717;font-family:Arial,sa
 .detail{font-size:13px;color:#555}
 .detail b{display:block;margin-top:4px;font-size:17px;color:#171717}
 .message{max-width:760px;margin:24px auto;padding:18px;background:#fff;border-radius:10px;text-align:center}
+.track-wrap{max-width:760px;margin:16px auto 28px}.track-toggle{border:1px solid #b9984d;background:#171717;color:#f7f2e6;border-radius:7px;padding:9px 14px;font-weight:700;font-size:12px;cursor:pointer}.track-panel{display:none;margin-top:10px;padding:14px;background:#fff;border:1px solid #ddd3bc;border-radius:10px}.track-panel input,.track-panel select,.track-panel textarea{width:100%;padding:10px;margin:6px 0 10px;border:1px solid #bbb;border-radius:6px;box-sizing:border-box}.track-panel button{padding:10px 14px;border:0;border-radius:6px;background:#b9984d;font-weight:700;cursor:pointer}.track-row{border-top:1px solid #ddd;padding:10px 0;font-size:13px}.track-msg{font-size:12px;color:#765b20;min-height:18px}
 @media(max-width:420px){body{padding:9px}.item{grid-template-columns:92px minmax(0,1fr);gap:10px;padding:10px}.photo,.photo-missing{width:92px;height:92px}.name{font-size:15px}.details{gap:12px}.detail b{font-size:15px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -53,6 +54,45 @@ body{margin:0;padding:16px;background:#f4f1e9;color:#171717;font-family:Arial,sa
    const code=String(item.code??"");
    return '<article class="item"><div class="photo-slot" id="photo-'+index+'"><div class="photo-missing">PHOTO<br>NOT AVAILABLE</div></div><div><div class="name">'+esc(item.name||code||"Product")+'</div><div class="code">ITEM CODE: '+esc(code)+'</div><div class="details"><div class="detail">QUANTITY<b>'+Number(item.quantity||0).toLocaleString()+' PCS</b></div><div class="detail">UNIT PRICE<b>'+esc(item.price||"Not available")+'</b></div></div></div></article>';
   }).join("");
+  const track=document.createElement("section");
+  track.className="track-wrap";
+  track.innerHTML='<button type="button" class="track-toggle" id="trackToggle">＋ TRACK STATUS</button><div class="track-panel" id="trackPanel"><b>DRIVER STATUS UPDATE</b><p style="font-size:12px;color:#666">Enter Driver PIN to update this transfer. No barcode scan required.</p><label style="font-size:12px">Driver PIN<input id="trackPin" type="password" inputmode="numeric" maxlength="8" placeholder="Enter Driver PIN"></label><button type="button" id="trackLogin">LOGIN</button><div id="trackControls" hidden><label style="font-size:12px">Carton<select id="trackCarton"></select></label><div id="trackCurrent" class="track-row"></div><label style="font-size:12px">Next Status<select id="trackNext"><option value="DISPATCHED">STEP 2 — PICKED UP</option><option value="IN_TRANSIT">STEP 3 — IN TRANSIT</option><option value="RECEIVED">STEP 4 — DELIVERED</option></select></label><label style="font-size:12px">Note (optional)<textarea id="trackNote" rows="2" maxlength="250" placeholder="Optional note"></textarea></label><button type="button" id="trackSave">SAVE STATUS</button></div><p id="trackMsg" class="track-msg"></p></div>';
+  target.after(track);
+  const trackPanel=track.querySelector("#trackPanel");
+  track.querySelector("#trackToggle").onclick=()=>{trackPanel.style.display=trackPanel.style.display==="block"?"none":"block";};
+  const trackPin=track.querySelector("#trackPin"),trackCarton=track.querySelector("#trackCarton"),trackMsg=track.querySelector("#trackMsg");
+  let trackLoggedIn=false,trackCartons=Array.isArray(payload.cartons)?payload.cartons:[];
+  const trackClient=window.supabase.createClient(window.SUPER_OUD_SUPABASE_URL,window.SUPER_OUD_SUPABASE_PUBLISHABLE_KEY);
+  const statusLabel=s=>({PREPARING:"ORDER READY / PACKED",DISPATCHED:"PICKED UP",IN_TRANSIT:"IN TRANSIT",RECEIVED:"DELIVERED"}[s]||s);
+  const renderTrack=()=>{
+   trackCarton.innerHTML=trackCartons.map(x=>'<option value="'+esc(x.carton_code)+'">Carton '+x.carton_number+' / '+x.total_cartons+'</option>').join("");
+   const x=trackCartons.find(y=>y.carton_code===trackCarton.value)||trackCartons[0];
+   if(!x){track.querySelector("#trackCurrent").textContent="No cartons registered. Generate Air Waybill again from Branch Transfer.";return;}
+   track.querySelector("#trackCurrent").textContent="CURRENT STATUS: "+statusLabel(x.status)+" · Updated "+new Date(x.updated_at).toLocaleString();
+   const next={PREPARING:"DISPATCHED",DISPATCHED:"IN_TRANSIT",IN_TRANSIT:"RECEIVED"}[x.status];
+   track.querySelector("#trackNext").value=next||"RECEIVED";track.querySelector("#trackNext").disabled=!next;track.querySelector("#trackSave").disabled=!next;
+  };
+  track.querySelector("#trackLogin").onclick=async()=>{
+   const pin=trackPin.value.trim();if(!/^\\d{4,8}$/.test(pin)){trackMsg.textContent="Enter a valid 4–8 digit PIN.";return;}
+   const {data,error}=await trackClient.rpc("driver_verify_inventory_pin",{p_pin:pin});
+   if(error||data?.success!==true){trackMsg.textContent=error?.message||data?.error||"PIN verification failed.";return;}
+   trackLoggedIn=true;track.querySelector("#trackControls").hidden=false;trackMsg.textContent="Login successful.";
+   if(!trackCartons.length)trackMsg.textContent="No cartons registered. Please ask admin to regenerate Air Waybill.";
+   renderTrack();
+  };
+  trackCarton.onchange=renderTrack;
+  track.querySelector("#trackSave").onclick=async()=>{
+   if(!trackLoggedIn)return;
+   const code=trackCarton.value,status=track.querySelector("#trackNext").value,note=track.querySelector("#trackNote").value.trim()||null;
+   const save=track.querySelector("#trackSave");save.disabled=true;save.textContent="SAVING...";
+   try{
+    const {data,error}=await trackClient.rpc("driver_update_inventory_carton_status",{p_carton_code:code,p_pin:trackPin.value.trim(),p_status:status,p_note:note});
+    if(error)throw error;if(data?.error)throw new Error(data.error);
+    trackCartons=trackCartons.map(x=>x.carton_code===code?{...x,...data}:x);renderTrack();trackMsg.textContent="Updated: "+statusLabel(data.status);
+   }catch(e){trackMsg.textContent=e.message||"Status update failed.";}
+   finally{save.disabled=false;save.textContent="SAVE STATUS";renderTrack();}
+  };
+  renderTrack();
   items.forEach((item,index)=>{
    const slot=document.getElementById("photo-"+index),img=document.createElement("img");
    img.className="photo";img.alt=item.name||"Product photo";
