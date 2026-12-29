@@ -108,19 +108,29 @@ async function openTransferTracking(receipt){
  const old=$('transferTrackDialog');if(old)old.remove();
  const modal=document.createElement('div');modal.id='transferTrackDialog';
  modal.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
- modal.innerHTML='<section style="background:#171717;color:#f7f2e6;border:1px solid #b9984d;border-radius:12px;padding:22px;width:min(720px,100%);max-height:90vh;overflow:auto"><h2 style="color:#d8b65d;margin:0 0 8px">TRANSFER TRACKING</h2><p style="margin:0 0 14px">Receipt: <b>'+esc(receipt.receipt_no)+'</b><br>'+esc(branchName(receipt.from_branch))+' → '+esc(branchName(receipt.to_branch))+'</p><div id="transferTrackContent">Loading current location...</div><div style="display:flex;justify-content:flex-end;margin-top:16px"><button type="button" id="transferTrackClose" style="padding:10px 18px">CLOSE</button></div></section>';
+ modal.innerHTML='<section style="background:#171717;color:#f7f2e6;border:1px solid #b9984d;border-radius:12px;padding:22px;width:min(760px,100%);max-height:90vh;overflow:auto"><h2 style="color:#d8b65d;margin:0 0 8px">TRANSFER TRACKING HISTORY</h2><p style="margin:0 0 14px">Receipt: <b>'+esc(receipt.receipt_no)+'</b><br>'+esc(branchName(receipt.from_branch))+' → '+esc(branchName(receipt.to_branch))+'</p><div id="transferTrackContent">Loading complete tracking history...</div><div style="display:flex;justify-content:flex-end;margin-top:16px"><button type="button" id="transferTrackClose" style="padding:10px 18px">CLOSE</button></div></section>';
  document.body.appendChild(modal);
  modal.querySelector('#transferTrackClose').onclick=()=>modal.remove();
  modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
  const holder=modal.querySelector('#transferTrackContent');
  try{
-  const {data,error}=await db.from('inventory_transfer_cartons').select('carton_code,carton_number,total_cartons,status,note,updated_at').eq('receipt_no',receipt.receipt_no).order('carton_number',{ascending:true});
+  const {data:cartons,error}=await db.from('inventory_transfer_cartons').select('carton_code,carton_number,total_cartons,status,note,created_at,updated_at').eq('receipt_no',receipt.receipt_no).order('carton_number',{ascending:true});
   if(error)throw error;
-  if(!data?.length){holder.innerHTML='<p style="color:#f0c46b">Tracking has not been created for this transfer yet. Generate a new Air Waybill label to register the cartons.</p>';return;}
-  const labels={PREPARING:'PREPARING',DISPATCHED:'DISPATCHED',IN_TRANSIT:'IN TRANSIT',RECEIVED:'RECEIVED',ISSUE:'ISSUE / PROBLEM'};
-  const counts=data.reduce((a,x)=>(a[x.status]=(a[x.status]||0)+1,a),{});
-  holder.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">'+Object.entries(counts).map(([k,v])=>'<span style="padding:7px 10px;border:1px solid #66552c;border-radius:7px">'+esc(labels[k]||k)+': <b>'+v+'</b></span>').join('')+'</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:8px">CARTON</th><th style="text-align:left;padding:8px">CURRENT LOCATION / STATUS</th><th style="text-align:left;padding:8px">LAST UPDATE</th></tr></thead><tbody>'+data.map(x=>'<tr style="border-top:1px solid #51452a"><td style="padding:9px">'+x.carton_number+' / '+x.total_cartons+'<br><small>'+esc(x.carton_code)+'</small></td><td style="padding:9px"><b>'+esc(labels[x.status]||x.status)+'</b>'+(x.note?'<br><span style="color:#c3b99f">'+esc(x.note)+'</span>':'')+'</td><td style="padding:9px">'+new Date(x.updated_at).toLocaleString()+'</td></tr>').join('')+'</tbody></table></div><p style="color:#c3b99f;font-size:12px;margin-top:12px">To record the physical location, enter it in the Note field when updating the carton status.</p>';
- }catch(error){holder.innerHTML='<p style="color:#ff9999">Tracking load failed: '+esc(error.message||String(error))+'</p>';}
+  if(!cartons?.length){holder.innerHTML='<p style="color:#f0c46b">Tracking has not been created for this transfer yet. Generate an Air Waybill label to register the cartons.</p>';return;}
+  const codes=cartons.map(x=>x.carton_code);
+  const {data:events,error:eventError}=await db.from('inventory_transfer_carton_events').select('carton_code,status,note,scanned_by,created_at').in('carton_code',codes).order('created_at',{ascending:true});
+  if(eventError)throw eventError;
+  const labels={PREPARING:'ORDER READY / PACKED',DISPATCHED:'PICKED UP',IN_TRANSIT:'IN TRANSIT',RECEIVED:'DELIVERED / RECEIVED',ISSUE:'ISSUE / PROBLEM'};
+  const fmt=value=>value?new Date(value).toLocaleString():'Time not recorded';
+  holder.innerHTML=cartons.map(carton=>{
+   const history=(events||[]).filter(e=>e.carton_code===carton.carton_code);
+   const hasPreparing=history.some(e=>e.status==='PREPARING');
+   const initial=hasPreparing?'':'<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #51452a"><div style="min-width:18px;color:#d8b65d">●</div><div><b>ORDER READY / PACKED</b><div style="color:#c3b99f;font-size:12px">'+fmt(carton.created_at)+'</div></div></div>';
+   const rows=history.map(e=>'<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #51452a"><div style="min-width:18px;color:#d8b65d">●</div><div><b>'+esc(labels[e.status]||e.status)+'</b><div style="color:#c3b99f;font-size:12px">'+fmt(e.created_at)+'</div>'+(e.note?'<div style="margin-top:4px;color:#e8d9b4;font-size:13px">Note: '+esc(e.note)+'</div>':'')+(e.scanned_by?'<div style="color:#c3b99f;font-size:12px">Updated by: '+esc(e.scanned_by)+'</div>':'')+'</div></div>').join('');
+   return '<section style="border:1px solid #66552c;border-radius:9px;padding:14px;margin:12px 0"><h3 style="margin:0 0 8px;color:#d8b65d">CARTON '+carton.carton_number+' / '+carton.total_cartons+'</h3><div style="font-size:11px;color:#c3b99f;margin-bottom:8px">'+esc(carton.carton_code)+'</div><div style="font-size:12px;margin-bottom:10px">CURRENT STATUS: <b>'+esc(labels[carton.status]||carton.status)+'</b></div>'+initial+(rows||'<p style="color:#c3b99f;font-size:13px">No status changes recorded yet.</p>')+'</section>';
+  }).join('');
+  holder.insertAdjacentHTML('afterbegin','<p style="color:#c3b99f;font-size:13px">Full timeline: every status update is shown with its date and time. Earlier statuses remain in the history.</p>');
+ }catch(error){holder.innerHTML='<p style="color:#ff9999">Tracking history load failed: '+esc(error.message||String(error))+'</p>';}
 }
 function showReceipt(receipt){
  currentReceiptForLabel=receipt;
