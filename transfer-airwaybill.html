@@ -10,9 +10,11 @@
 .toolbar button.secondary{background:#222;color:#fff}.toolbar button:disabled{opacity:.5}
 #status{max-width:620px;margin:0 auto 12px;text-align:center;font-size:13px;line-height:1.5}
 .label{width:4in;height:6in;margin:0 auto 18px;background:#fff;padding:.16in;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 12px #0002}
-header{height:.72in;flex-shrink:0;display:flex;background:#111;color:#fff;border:2px solid #111}
-.brand{width:40%;font-weight:900;font-size:20px;padding:8px;display:flex;align-items:center}
-.label-title{width:60%;font-size:15px;font-weight:900;text-align:center;display:flex;flex-direction:column;justify-content:center;padding:4px}
+header{height:.78in;flex-shrink:0;display:flex;align-items:center;background:#111;color:#fff;border:2px solid #111;padding:5px 8px;gap:9px}
+.brand{width:50%;font-weight:900;font-size:14px;line-height:1.15;display:flex;align-items:center;gap:8px;letter-spacing:.5px}
+.brand img{width:48px;height:48px;object-fit:contain;background:#fff;border-radius:4px;padding:2px;flex-shrink:0}
+.brand span{display:block}.brand small{display:block;font-size:10px;letter-spacing:1.2px;margin-top:3px;color:#e2c77f}
+.label-title{width:50%;font-size:14px;font-weight:900;text-align:center;display:flex;flex-direction:column;justify-content:center;padding:4px;border-left:1px solid #b9984d}
 .label-title small{font-size:10px}.notice{text-align:center;font-size:8px;font-weight:bold;letter-spacing:.4px;padding:5px;border-bottom:1px solid #111}
 .meta{border-collapse:collapse;width:100%;margin-top:9px}.meta th,.meta td{border:1px solid #111;padding:7px;font-size:11px;text-align:left}
 .meta th{width:34%;background:#111;color:#fff;font-size:10px}
@@ -36,8 +38,9 @@ footer{text-align:center;font-weight:bold;font-size:9px;padding:4px 0 0}
  document.getElementById("closeBtn").onclick=()=>window.close();
  if(!receipt||!Number.isInteger(count)||count<1||count>100){status.textContent="Invalid label information. Return to Branch Transfer and generate the label again.";return;}
  const cleanReceipt=receipt.replace(/[^a-z0-9_-]/gi,"");
+ async function loadLogoData(){try{const img=new Image();img.src="./logo.png";await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});const canvas=document.createElement("canvas");canvas.width=img.naturalWidth||256;canvas.height=img.naturalHeight||256;canvas.getContext("2d").drawImage(img,0,0);return canvas.toDataURL("image/png");}catch(_){return null;}}
  const labels=document.getElementById("labels");
- labels.innerHTML=Array.from({length:count},(_,i)=>'<article class="label"><header><div class="brand">SUPER OUD<br>PERFUME</div><div class="label-title">INTERNAL TRANSFER<br><small>CARTON IDENTIFICATION LABEL</small></div></header><div class="notice">OWN BRANCH / EXHIBITION TRANSFER</div><table class="meta"><tr><th>FROM</th><td>'+esc(p.get("from")||"")+'</td></tr><tr><th>TO</th><td>'+esc(p.get("to")||"")+'</td></tr><tr><th>DATE</th><td>'+esc(p.get("date")?new Date(p.get("date")).toLocaleDateString("en-GB"):"")+'</td></tr><tr><th>RECEIPT NO.</th><td>'+esc(receipt)+'</td></tr><tr><th>CARTON</th><td>'+String(i+1).padStart(3,"0")+'/'+String(count).padStart(3,"0")+'</td></tr><tr><th>ITEM TYPES</th><td>'+esc(p.get("types")||"")+'</td></tr><tr><th>TOTAL QTY</th><td>'+Number(p.get("qty")||0).toLocaleString()+' PCS</td></tr></table><div class="barcode-panel"><div class="instruction">SCAN QR CODE TO VIEW ITEM DETAILS</div><div class="qr" id="qr'+i+'"></div><strong>'+esc(receipt)+'</strong></div><footer>SUPER OUD PERFUME · UAE</footer></article>').join("");
+ labels.innerHTML=Array.from({length:count},(_,i)=>'<article class="label"><header><div class="brand"><img src="./logo.png" alt="Super Oud logo"><span>SUPER OUD<small>PERFUME</small></span></div><div class="label-title">INTERNAL TRANSFER<br><small>CARTON IDENTIFICATION LABEL</small></div></header><div class="notice">OWN BRANCH / EXHIBITION TRANSFER</div><table class="meta"><tr><th>FROM</th><td>'+esc(p.get("from")||"")+'</td></tr><tr><th>TO</th><td>'+esc(p.get("to")||"")+'</td></tr><tr><th>DATE</th><td>'+esc(p.get("date")?new Date(p.get("date")).toLocaleDateString("en-GB"):"")+'</td></tr><tr><th>RECEIPT NO.</th><td>'+esc(receipt)+'</td></tr><tr><th>CARTON</th><td>'+String(i+1).padStart(3,"0")+'/'+String(count).padStart(3,"0")+'</td></tr><tr><th>ITEM TYPES</th><td>'+esc(p.get("types")||"")+'</td></tr><tr><th>TOTAL QTY</th><td>'+Number(p.get("qty")||0).toLocaleString()+' PCS</td></tr></table><div class="barcode-panel"><div class="instruction">SCAN QR CODE TO VIEW ITEM DETAILS</div><div class="qr" id="qr'+i+'"></div><strong>'+esc(receipt)+'</strong></div><footer>SUPER OUD PERFUME · UAE</footer></article>').join("");
  if(!window.QRCode){status.textContent="QR library failed to load. Check internet and refresh.";return;}
  const detailsUrl=p.get("details");if(!detailsUrl){status.textContent="Item details QR information is missing. Generate the label again from Branch Transfer.";return;}
  try{Array.from({length:count},(_,i)=>new QRCode(document.getElementById("qr"+i),{text:detailsUrl,width:190,height:190,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H}));}
@@ -48,13 +51,16 @@ footer{text-align:center;font-weight:bold;font-size:9px;padding:4px 0 0}
   try{
    if(!window.jspdf?.jsPDF)throw new Error("PDF engine did not load. Refresh and try again.");
    const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:"portrait",unit:"mm",format:[101.6,152.4],compress:true});
+   const logoData=await loadLogoData();
    for(let i=0;i<count;i++){
     if(i)doc.addPage([101.6,152.4],"portrait");
     const x=5,w=91.6;
-    doc.setFillColor(17,17,17);doc.rect(x,5,w,19,"F");
-    doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(15);doc.text("SUPER OUD",9,13);
-    doc.setFontSize(8);doc.text("PERFUME",9,19);
-    doc.setFontSize(10);doc.text("INTERNAL TRANSFER",58,12,{align:"center"});doc.setFontSize(7);doc.text("CARTON IDENTIFICATION LABEL",58,18,{align:"center"});
+    doc.setFillColor(17,17,17);doc.rect(x,5,w,21,"F");
+    doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text("SUPER OUD",25,13);
+    doc.setFontSize(8);doc.setTextColor(226,199,127);doc.text("PERFUME",25,19);
+    if(logoData)doc.addImage(logoData,"PNG",8,7,14,14);
+    doc.setDrawColor(185,152,77);doc.line(53,8,53,23);
+    doc.setTextColor(255,255,255);doc.setFontSize(10);doc.text("INTERNAL TRANSFER",74,13,{align:"center"});doc.setFontSize(7);doc.text("CARTON IDENTIFICATION LABEL",74,19,{align:"center"});
     doc.setTextColor(0,0,0);doc.setFontSize(6.5);doc.text("OWN BRANCH / EXHIBITION TRANSFER",50.8,28,{align:"center"});
     const rows=[["FROM",p.get("from")||""],["TO",p.get("to")||""],["DATE",p.get("date")?new Date(p.get("date")).toLocaleDateString("en-GB"):""],["RECEIPT NO.",receipt],["CARTON",String(i+1).padStart(3,"0")+"/"+String(count).padStart(3,"0")],["ITEM TYPES",p.get("types")||""],["TOTAL QTY",Number(p.get("qty")||0).toLocaleString()+" PCS"]];
     let y=33;rows.forEach(([k,v])=>{doc.setDrawColor(20);doc.rect(x,y,w,8);doc.setFillColor(20,20,20);doc.rect(x,y,29,8,"F");doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(255,255,255);doc.text(k,7,y+5.2);doc.setTextColor(0,0,0);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(String(v).slice(0,38),36,y+5.2);y+=8;});
