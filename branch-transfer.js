@@ -85,6 +85,8 @@ function openAirwaybillDialog(receipt){
   if(!Number.isInteger(count)||count<1||count>100){err.textContent='Enter number of labels from 1 to 100.';return;}
   if(!(receipt.items||[]).length){err.textContent='No items found in this transfer receipt.';return;}
   button.disabled=true;button.textContent='CREATING SECURE QR...';err.textContent='';
+  const tab=window.open('about:blank','_blank');
+  if(!tab){err.textContent='Pop-up blocked. Allow pop-ups and try again.';button.disabled=false;button.textContent='OPEN LABEL PREVIEW';return;}
   try{
    if(!window.crypto?.randomUUID)throw new Error('Secure QR token generator is unavailable. Open this page using HTTPS.');
    const token=window.crypto.randomUUID();
@@ -95,10 +97,9 @@ function openAirwaybillDialog(receipt){
    const details=new URL('./transfer-label.html',location.href);details.searchParams.set('token',token);
    const params=new URLSearchParams({cartons:String(count),receipt:String(receipt.receipt_no||''),date:String(receipt.created_at||new Date().toISOString()),from:branchName(receipt.from_branch),to:branchName(receipt.to_branch),details:details.href,types:String(items.length),qty:String(items.reduce((s,x)=>s+x.quantity,0))});
    const url=new URL('./transfer-airwaybill.html',location.href);url.search=params.toString();url.searchParams.set('v','20261229-qr-token-7');
-   const tab=window.open(url.href,'_blank');
-   if(!tab)throw new Error('Pop-up blocked. Allow pop-ups and try again.');
+   tab.location.href=url.href;
    modal.remove();
-  }catch(error){err.textContent='QR label failed: '+(error.message||String(error));button.disabled=false;button.textContent='OPEN LABEL PREVIEW';}
+  }catch(error){try{tab.close();}catch(_){}err.textContent='QR label failed: '+(error.message||String(error));button.disabled=false;button.textContent='OPEN LABEL PREVIEW';}
  }
 }
 async function openTransferTracking(receipt){
