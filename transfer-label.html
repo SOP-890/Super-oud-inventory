@@ -73,7 +73,7 @@ body{margin:0;padding:16px;background:#f4f1e9;color:#171717;font-family:Arial,sa
    track.querySelector("#trackNext").value=next||"RECEIVED";track.querySelector("#trackNext").disabled=!next;track.querySelector("#trackSave").disabled=!next;
   };
   track.querySelector("#trackLogin").onclick=async()=>{
-   const pin=trackPin.value.trim();if(!/^\\d{4,8}$/.test(pin)){trackMsg.textContent="Enter a valid 4–8 digit PIN.";return;}
+   const pin=trackPin.value.trim();if(!/^\d{4,8}$/.test(pin)){trackMsg.textContent="Enter a valid 4–8 digit PIN.";return;}
    const {data,error}=await trackClient.rpc("driver_verify_inventory_pin",{p_pin:pin});
    if(error||data?.success!==true){trackMsg.textContent=error?.message||data?.error||"PIN verification failed.";return;}
    trackLoggedIn=true;track.querySelector("#trackControls").hidden=false;trackMsg.textContent="Login successful.";
