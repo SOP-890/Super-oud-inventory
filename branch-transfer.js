@@ -98,7 +98,7 @@ function openAirwaybillDialog(receipt){
    const items=receipt.items.map(x=>({quantity:Number(x.quantity)||0}));
    const details=new URL('./transfer-label.html',location.href);details.searchParams.set('token',token);details.searchParams.set('v','20261229-track-inline-1');
    const params=new URLSearchParams({cartons:String(count),receipt:String(receipt.receipt_no||''),date:String(receipt.created_at||new Date().toISOString()),from:branchName(receipt.from_branch),to:branchName(receipt.to_branch),details:details.href,types:String(items.length),qty:String(items.reduce((s,x)=>s+x.quantity,0))});
-   const url=new URL('./transfer-airwaybill.html',location.href);url.search=params.toString();url.searchParams.set('v','20261229-qr-token-7');
+   const url=new URL('./transfer-airwaybill.html',location.href);url.search=params.toString();url.searchParams.set('v','20261229-brand-logo-8');
    tab.location.href=url.href;
    modal.remove();
   }catch(error){try{tab.close();}catch(_){}err.textContent='QR label failed: '+(error.message||String(error));button.disabled=false;button.textContent='OPEN LABEL PREVIEW';}
