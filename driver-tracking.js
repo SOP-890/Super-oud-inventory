@@ -79,9 +79,9 @@
    $("scanMsg").textContent="Barcode detected: "+value+". Loading carton...";
    await stopCamera();await lookup();
   };
-  const config={fps:20,qrbox:(w,h)=>({width:Math.max(180,Math.min(w-16,Math.floor(w*.94))),height:Math.max(70,Math.min(h-16,Math.floor(w*.28)))}),aspectRatio:1.777,disableFlip:true};
+  const config={fps:20,qrbox:(w,h)=>{const s=Math.max(160,Math.min(w-24,h-24,Math.floor(Math.min(w,h)*.78)));return {width:s,height:s};},aspectRatio:1.777,disableFlip:true};
   try{
-   scanner=new Html5Qrcode("reader",{formatsToSupport:[Html5QrcodeSupportedFormats.CODE_128],verbose:false});
+   scanner=new Html5Qrcode("reader",{formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.CODE_128],verbose:false});
    let started=false;
    try{
     const cameras=await Html5Qrcode.getCameras();
@@ -96,7 +96,7 @@
    }
    if(!started)throw lastError||new Error("No camera could be started.");
    $("camera").hidden=true;$("stop").hidden=false;
-   $("scanMsg").textContent="Camera is ON — point the full barcode at the scan frame. It will scan automatically.";
+   $("scanMsg").textContent="Camera is ON — hold the QR code inside the square frame. It will scan automatically.";
   }catch(e){
    if(scanner){try{if(scanner.isScanning)await scanner.stop();}catch(_){}try{await scanner.clear();}catch(_){}scanner=null;}
    const name=e&&e.name?e.name:"";let reason=e&&e.message?e.message:String(e);
