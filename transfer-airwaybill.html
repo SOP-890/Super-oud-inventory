@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Super Oud - Carton Barcode Label</title>
+<title>Super Oud - QR Item Details Air Waybill</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:18px;background:#e9e9e9;color:#111;font-family:Arial,Helvetica,sans-serif}
 .toolbar{max-width:620px;margin:0 auto 14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -36,11 +36,11 @@ footer{text-align:center;font-weight:bold;font-size:9px;padding:4px 0 0}
  document.getElementById("closeBtn").onclick=()=>window.close();
  if(!receipt||!Number.isInteger(count)||count<1||count>100){status.textContent="Invalid label information. Return to Branch Transfer and generate the label again.";return;}
  const cleanReceipt=receipt.replace(/[^a-z0-9_-]/gi,"");
- const codes=Array.from({length:count},(_,i)=>"SO-"+cleanReceipt+"-C"+String(i+1).padStart(3,"0"));
  const labels=document.getElementById("labels");
- labels.innerHTML=codes.map((code,i)=>'<article class="label"><header><div class="brand">SUPER OUD<br>PERFUME</div><div class="label-title">INTERNAL TRANSFER<br><small>CARTON IDENTIFICATION LABEL</small></div></header><div class="notice">OWN BRANCH / EXHIBITION TRANSFER</div><table class="meta"><tr><th>FROM</th><td>'+esc(p.get("from")||"")+'</td></tr><tr><th>TO</th><td>'+esc(p.get("to")||"")+'</td></tr><tr><th>DATE</th><td>'+esc(p.get("date")?new Date(p.get("date")).toLocaleDateString("en-GB"):"")+'</td></tr><tr><th>RECEIPT NO.</th><td>'+esc(receipt)+'</td></tr><tr><th>CARTON</th><td>'+String(i+1).padStart(3,"0")+'/'+String(count).padStart(3,"0")+'</td></tr><tr><th>ITEM TYPES</th><td>'+esc(p.get("types")||"")+'</td></tr><tr><th>TOTAL QTY</th><td>'+Number(p.get("qty")||0).toLocaleString()+' PCS</td></tr></table><div class="barcode-panel"><div class="instruction">SCAN QR CODE TO UPDATE CARTON</div><div class="qr" id="qr'+i+'"></div><strong>'+esc(code)+'</strong></div><footer>SUPER OUD PERFUME · UAE</footer></article>').join("");
+ labels.innerHTML=Array.from({length:count},(_,i)=>'<article class="label"><header><div class="brand">SUPER OUD<br>PERFUME</div><div class="label-title">INTERNAL TRANSFER<br><small>CARTON IDENTIFICATION LABEL</small></div></header><div class="notice">OWN BRANCH / EXHIBITION TRANSFER</div><table class="meta"><tr><th>FROM</th><td>'+esc(p.get("from")||"")+'</td></tr><tr><th>TO</th><td>'+esc(p.get("to")||"")+'</td></tr><tr><th>DATE</th><td>'+esc(p.get("date")?new Date(p.get("date")).toLocaleDateString("en-GB"):"")+'</td></tr><tr><th>RECEIPT NO.</th><td>'+esc(receipt)+'</td></tr><tr><th>CARTON</th><td>'+String(i+1).padStart(3,"0")+'/'+String(count).padStart(3,"0")+'</td></tr><tr><th>ITEM TYPES</th><td>'+esc(p.get("types")||"")+'</td></tr><tr><th>TOTAL QTY</th><td>'+Number(p.get("qty")||0).toLocaleString()+' PCS</td></tr></table><div class="barcode-panel"><div class="instruction">SCAN QR CODE TO VIEW ITEM DETAILS</div><div class="qr" id="qr'+i+'"></div><strong>'+esc(receipt)+'</strong></div><footer>SUPER OUD PERFUME · UAE</footer></article>').join("");
  if(!window.QRCode){status.textContent="QR library failed to load. Check internet and refresh.";return;}
- try{codes.forEach((code,i)=>new QRCode(document.getElementById("qr"+i),{text:code,width:190,height:190,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H}));}
+ const detailsUrl=p.get("details");if(!detailsUrl){status.textContent="Item details QR information is missing. Generate the label again from Branch Transfer.";return;}
+ try{Array.from({length:count},(_,i)=>new QRCode(document.getElementById("qr"+i),{text:detailsUrl,width:190,height:190,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H}));}
  catch(e){status.textContent="QR generation failed: "+e.message;return;}
  pdfBtn.disabled=false;pdfBtn.textContent="DOWNLOAD 4×6 PDF";printBtn.disabled=false;printBtn.textContent="BROWSER PRINT";
  status.textContent="Ready. Print on Zebra at 100% / Actual size. Keep QR code clean and do not resize.";
@@ -60,12 +60,12 @@ footer{text-align:center;font-weight:bold;font-size:9px;padding:4px 0 0}
     let y=33;rows.forEach(([k,v])=>{doc.setDrawColor(20);doc.rect(x,y,w,8);doc.setFillColor(20,20,20);doc.rect(x,y,29,8,"F");doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(255,255,255);doc.text(k,7,y+5.2);doc.setTextColor(0,0,0);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(String(v).slice(0,38),36,y+5.2);y+=8;});
     const qrCanvas=document.querySelector("#qr"+i+" canvas");if(!qrCanvas)throw new Error("QR image not ready.");const qrData=qrCanvas.toDataURL("image/png");
     doc.setDrawColor(185,152,77);doc.setLineWidth(.7);doc.roundedRect(7,99,87,42,1.5,1.5);
-    doc.setFont("helvetica","bold");doc.setFontSize(8);doc.text("SCAN QR CODE TO UPDATE CARTON",50.5,105,{align:"center"});
+    doc.setFont("helvetica","bold");doc.setFontSize(8);doc.text("SCAN QR CODE TO VIEW ITEM DETAILS",50.5,105,{align:"center"});
     doc.addImage(qrData,"PNG",30.5,108,40,40);
-    doc.setTextColor(0,0,0);doc.setFontSize(8);doc.text(codes[i],50.5,152,{align:"center"});
+    doc.setTextColor(0,0,0);doc.setFontSize(8);doc.text(receipt,50.5,152,{align:"center"});
     doc.setFontSize(7);doc.text("SUPER OUD PERFUME - UAE",50.8,148,{align:"center"});
    }
-   doc.save("Super-Oud-"+cleanReceipt+"-Barcode-4x6.pdf");
+   doc.save("Super-Oud-"+cleanReceipt+"-QR-Item-Details-4x6.pdf");
    status.textContent="PDF downloaded. Print with Zebra at 4×6 inch, Actual size / 100%.";
   }catch(e){status.textContent="PDF creation failed: "+(e.message||String(e));}
  };
