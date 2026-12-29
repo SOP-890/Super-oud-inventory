@@ -79,17 +79,27 @@ function openAirwaybillDialog(receipt){
  const modal=document.createElement('div');modal.id='airwaybillDialog';modal.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px';
  modal.innerHTML='<section style="background:#171717;color:#f7f2e6;border:1px solid #b9984d;border-radius:12px;padding:22px;width:min(480px,100%)"><h2 style="color:#d8b65d;margin:0 0 8px">QR AIR WAYBILL LABEL</h2><p>Receipt: <b>'+esc(receipt.receipt_no)+'</b></p><label style="display:block;margin:16px 0">Number of Labels<input id="airwaybillCartons" type="number" min="1" max="100" value="1" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin-top:7px"></label><p style="font-size:13px;color:#c9c0aa">Scan QR to open the complete transferred item details and available product photos. No barcode or driver tracking.</p><p id="airwaybillError" style="color:#ff9999"></p><div style="display:flex;gap:10px;justify-content:flex-end"><button id="airwaybillClose" type="button">CLOSE</button><button id="airwaybillGenerate" type="button">OPEN LABEL PREVIEW</button></div></section>';
  document.body.appendChild(modal);modal.querySelector('#airwaybillClose').onclick=()=>modal.remove();modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
- modal.querySelector('#airwaybillGenerate').onclick=()=>{
+ modal.querySelector('#airwaybillGenerate').onclick=async()=>{
+  const button=modal.querySelector('#airwaybillGenerate');
   const count=Number(modal.querySelector('#airwaybillCartons').value),err=modal.querySelector('#airwaybillError');
   if(!Number.isInteger(count)||count<1||count>100){err.textContent='Enter number of labels from 1 to 100.';return;}
   if(!(receipt.items||[]).length){err.textContent='No items found in this transfer receipt.';return;}
-  const items=receipt.items.map(x=>{const p=productsList.find(y=>y.code===x.product_code);return {code:x.product_code,name:x.product_name||p?.name||x.product_code,quantity:Number(x.quantity)||0,price:p?.price??'',image_url:p?.image_url||''};});
-  const encoded=btoa(unescape(encodeURIComponent(JSON.stringify({items})))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
-  const details=new URL('./transfer-label.html',location.href);details.searchParams.set('data',encoded);
-  const params=new URLSearchParams({cartons:String(count),receipt:String(receipt.receipt_no||''),date:String(receipt.created_at||new Date().toISOString()),from:branchName(receipt.from_branch),to:branchName(receipt.to_branch),details:details.href,types:String(items.length),qty:String(items.reduce((s,x)=>s+x.quantity,0))});
-  const url=new URL('./transfer-airwaybill.html',location.href);url.search=params.toString();url.searchParams.set('v','20261229-qr-item-details-6');
-  const tab=window.open(url.href,'_blank');if(!tab){err.textContent='Pop-up blocked. Allow pop-ups and try again.';return;}modal.remove();
- };
+  button.disabled=true;button.textContent='CREATING SECURE QR...';err.textContent='';
+  try{
+   if(!window.crypto?.randomUUID)throw new Error('Secure QR token generator is unavailable. Open this page using HTTPS.');
+   const token=window.crypto.randomUUID();
+   const {data:created,error}=await db.rpc('set_inventory_transfer_qr_token',{p_receipt_no:receipt.receipt_no,p_token:token});
+   if(error)throw error;
+   if(created!==true)throw new Error('Could not save the QR token for this receipt.');
+   const items=receipt.items.map(x=>({quantity:Number(x.quantity)||0}));
+   const details=new URL('./transfer-label.html',location.href);details.searchParams.set('token',token);
+   const params=new URLSearchParams({cartons:String(count),receipt:String(receipt.receipt_no||''),date:String(receipt.created_at||new Date().toISOString()),from:branchName(receipt.from_branch),to:branchName(receipt.to_branch),details:details.href,types:String(items.length),qty:String(items.reduce((s,x)=>s+x.quantity,0))});
+   const url=new URL('./transfer-airwaybill.html',location.href);url.search=params.toString();url.searchParams.set('v','20261229-qr-token-7');
+   const tab=window.open(url.href,'_blank');
+   if(!tab)throw new Error('Pop-up blocked. Allow pop-ups and try again.');
+   modal.remove();
+  }catch(error){err.textContent='QR label failed: '+(error.message||String(error));button.disabled=false;button.textContent='OPEN LABEL PREVIEW';}
+ }
 }
 async function openTransferTracking(receipt){
  const old=$('transferTrackDialog');if(old)old.remove();
