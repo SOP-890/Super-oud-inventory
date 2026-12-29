@@ -16,7 +16,7 @@ header{height:.72in;flex-shrink:0;display:flex;background:#111;color:#fff;border
 .label-title small{font-size:10px}.notice{text-align:center;font-size:8px;font-weight:bold;letter-spacing:.4px;padding:5px;border-bottom:1px solid #111}
 .meta{border-collapse:collapse;width:100%;margin-top:9px}.meta th,.meta td{border:1px solid #111;padding:7px;font-size:11px;text-align:left}
 .meta th{width:34%;background:#111;color:#fff;font-size:10px}
-.barcode-panel{margin-top:auto;margin-bottom:5px;border:2px solid #b9984d;border-radius:6px;padding:9px 8px 8px;text-align:center;background:#fff}
+.barcode-panel{margin-top:auto;margin-bottom:5px;border:2px solid #b9984d;border-radius:6px;padding:9px 8px 8px;text-align:center;background:#fff}.barcode-panel .qr{width:190px;height:190px;margin:0 auto;display:flex;align-items:center;justify-content:center}.barcode-panel .qr img,.barcode-panel .qr canvas{width:190px!important;height:190px!important}
 .barcode-panel .instruction{font-size:10px;font-weight:900;letter-spacing:.7px;margin-bottom:7px}
 .barcode-panel canvas{display:block;width:3.55in;height:auto;max-width:100%;margin:0 auto;image-rendering:pixelated}
 .barcode-panel strong{display:block;font-size:11px;letter-spacing:1px;font-family:Arial,sans-serif;margin-top:5px}
@@ -26,7 +26,7 @@ footer{text-align:center;font-weight:bold;font-size:9px;padding:4px 0 0}
 </style></head><body>
 <div class="toolbar"><button type="button" id="pdfBtn" disabled>PREPARING PDF...</button><button type="button" id="printBtn" disabled class="secondary">BROWSER PRINT</button><button type="button" class="secondary" id="closeBtn">CLOSE</button></div>
 <p id="status">Preparing your 4 × 6 inch Zebra barcode label...</p><main id="labels"></main>
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 (()=>{
@@ -38,12 +38,12 @@ footer{text-align:center;font-weight:bold;font-size:9px;padding:4px 0 0}
  const cleanReceipt=receipt.replace(/[^a-z0-9_-]/gi,"");
  const codes=Array.from({length:count},(_,i)=>"SO-"+cleanReceipt+"-C"+String(i+1).padStart(3,"0"));
  const labels=document.getElementById("labels");
- labels.innerHTML=codes.map((code,i)=>'<article class="label"><header><div class="brand">SUPER OUD<br>PERFUME</div><div class="label-title">INTERNAL TRANSFER<br><small>CARTON IDENTIFICATION LABEL</small></div></header><div class="notice">OWN BRANCH / EXHIBITION TRANSFER</div><table class="meta"><tr><th>FROM</th><td>'+esc(p.get("from")||"")+'</td></tr><tr><th>TO</th><td>'+esc(p.get("to")||"")+'</td></tr><tr><th>DATE</th><td>'+esc(p.get("date")?new Date(p.get("date")).toLocaleDateString("en-GB"):"")+'</td></tr><tr><th>RECEIPT NO.</th><td>'+esc(receipt)+'</td></tr><tr><th>CARTON</th><td>'+String(i+1).padStart(3,"0")+'/'+String(count).padStart(3,"0")+'</td></tr><tr><th>ITEM TYPES</th><td>'+esc(p.get("types")||"")+'</td></tr><tr><th>TOTAL QTY</th><td>'+Number(p.get("qty")||0).toLocaleString()+' PCS</td></tr></table><div class="barcode-panel"><div class="instruction">SCAN BARCODE TO UPDATE CARTON</div><canvas id="barcode'+i+'"></canvas><strong>'+esc(code)+'</strong></div><footer>SUPER OUD PERFUME · UAE</footer></article>').join("");
- if(!window.JsBarcode){status.textContent="Barcode library failed to load. Check internet and refresh.";return;}
- try{codes.forEach((code,i)=>JsBarcode("#barcode"+i,code,{format:"CODE128",width:2.3,height:70,displayValue:false,margin:14,background:"#ffffff",lineColor:"#000000"}));}
- catch(e){status.textContent="Barcode generation failed: "+e.message;return;}
+ labels.innerHTML=codes.map((code,i)=>'<article class="label"><header><div class="brand">SUPER OUD<br>PERFUME</div><div class="label-title">INTERNAL TRANSFER<br><small>CARTON IDENTIFICATION LABEL</small></div></header><div class="notice">OWN BRANCH / EXHIBITION TRANSFER</div><table class="meta"><tr><th>FROM</th><td>'+esc(p.get("from")||"")+'</td></tr><tr><th>TO</th><td>'+esc(p.get("to")||"")+'</td></tr><tr><th>DATE</th><td>'+esc(p.get("date")?new Date(p.get("date")).toLocaleDateString("en-GB"):"")+'</td></tr><tr><th>RECEIPT NO.</th><td>'+esc(receipt)+'</td></tr><tr><th>CARTON</th><td>'+String(i+1).padStart(3,"0")+'/'+String(count).padStart(3,"0")+'</td></tr><tr><th>ITEM TYPES</th><td>'+esc(p.get("types")||"")+'</td></tr><tr><th>TOTAL QTY</th><td>'+Number(p.get("qty")||0).toLocaleString()+' PCS</td></tr></table><div class="barcode-panel"><div class="instruction">SCAN QR CODE TO UPDATE CARTON</div><div class="qr" id="qr'+i+'"></div><strong>'+esc(code)+'</strong></div><footer>SUPER OUD PERFUME · UAE</footer></article>').join("");
+ if(!window.QRCode){status.textContent="QR library failed to load. Check internet and refresh.";return;}
+ try{codes.forEach((code,i)=>new QRCode(document.getElementById("qr"+i),{text:code,width:190,height:190,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H}));}
+ catch(e){status.textContent="QR generation failed: "+e.message;return;}
  pdfBtn.disabled=false;pdfBtn.textContent="DOWNLOAD 4×6 PDF";printBtn.disabled=false;printBtn.textContent="BROWSER PRINT";
- status.textContent="Ready. Print on Zebra at 100% / Actual size. Keep barcode clean and do not resize.";
+ status.textContent="Ready. Print on Zebra at 100% / Actual size. Keep QR code clean and do not resize.";
  pdfBtn.onclick=()=>{
   try{
    if(!window.jspdf?.jsPDF)throw new Error("PDF engine did not load. Refresh and try again.");
@@ -58,11 +58,11 @@ footer{text-align:center;font-weight:bold;font-size:9px;padding:4px 0 0}
     doc.setTextColor(0,0,0);doc.setFontSize(6.5);doc.text("OWN BRANCH / EXHIBITION TRANSFER",50.8,28,{align:"center"});
     const rows=[["FROM",p.get("from")||""],["TO",p.get("to")||""],["DATE",p.get("date")?new Date(p.get("date")).toLocaleDateString("en-GB"):""],["RECEIPT NO.",receipt],["CARTON",String(i+1).padStart(3,"0")+"/"+String(count).padStart(3,"0")],["ITEM TYPES",p.get("types")||""],["TOTAL QTY",Number(p.get("qty")||0).toLocaleString()+" PCS"]];
     let y=33;rows.forEach(([k,v])=>{doc.setDrawColor(20);doc.rect(x,y,w,8);doc.setFillColor(20,20,20);doc.rect(x,y,29,8,"F");doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(255,255,255);doc.text(k,7,y+5.2);doc.setTextColor(0,0,0);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(String(v).slice(0,38),36,y+5.2);y+=8;});
-    const cv=document.getElementById("barcode"+i),bw=85,bh=cv.height/cv.width*bw;
+    const qrCanvas=document.querySelector("#qr"+i+" canvas");if(!qrCanvas)throw new Error("QR image not ready.");const qrData=qrCanvas.toDataURL("image/png");
     doc.setDrawColor(185,152,77);doc.setLineWidth(.7);doc.roundedRect(7,99,87,42,1.5,1.5);
-    doc.setFont("helvetica","bold");doc.setFontSize(8);doc.text("SCAN BARCODE TO UPDATE CARTON",50.5,105,{align:"center"});
-    doc.addImage(cv.toDataURL("image/png"),"PNG",8,109,bw,bh);
-    doc.setTextColor(0,0,0);doc.setFontSize(8);doc.text(codes[i],50.5,136,{align:"center"});
+    doc.setFont("helvetica","bold");doc.setFontSize(8);doc.text("SCAN QR CODE TO UPDATE CARTON",50.5,105,{align:"center"});
+    doc.addImage(qrData,"PNG",30.5,108,40,40);
+    doc.setTextColor(0,0,0);doc.setFontSize(8);doc.text(codes[i],50.5,152,{align:"center"});
     doc.setFontSize(7);doc.text("SUPER OUD PERFUME - UAE",50.8,148,{align:"center"});
    }
    doc.save("Super-Oud-"+cleanReceipt+"-Barcode-4x6.pdf");
