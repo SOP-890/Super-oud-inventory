@@ -89,6 +89,8 @@ function openAirwaybillDialog(receipt){
   if(!tab){err.textContent='Pop-up blocked. Allow pop-ups and try again.';button.disabled=false;button.textContent='OPEN LABEL PREVIEW';return;}
   try{
    if(!window.crypto?.randomUUID)throw new Error('Secure QR token generator is unavailable. Open this page using HTTPS.');
+   const {data:registered,error:registerError}=await db.rpc('register_inventory_transfer_cartons',{p_receipt_no:receipt.receipt_no,p_carton_count:count});
+   if(registerError)throw registerError;
    const token=window.crypto.randomUUID();
    const {data:created,error}=await db.rpc('set_inventory_transfer_qr_token',{p_receipt_no:receipt.receipt_no,p_token:token});
    if(error)throw error;
